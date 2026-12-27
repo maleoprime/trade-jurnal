@@ -2,6 +2,10 @@
   "note": "Кто может открыть журнал на сайте. users — ники Telegram без @, ids — Telegram ID (число). Меняется по просьбе владельца.",
   "admin": "teimur_tt",
   "bot": "tradejurnalbot",
-  "ids": [2037886666],
-  "users": ["teimur_tt", "Jgor42", "Tim_M24", "Pavel089", "masloski22"]
+  "ids": [
+    2037886666
+  ],
+  "users": [
+    "teimur_tt"
+  ]
 }
