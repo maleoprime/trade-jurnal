@@ -28,6 +28,11 @@ button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background
 button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 input{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:0 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.lock{position:fixed;inset:0;z-index:100;background:var(--map,#123c45);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.lockb{background:#fff;border-radius:22px;padding:24px 22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.lockb h2{margin:0;font-size:24px}.lockb p{margin:0;line-height:1.45}
+.lockid{display:flex;flex-direction:column;gap:2px;background:#fff3d6;border-radius:14px;padding:12px 14px}.lockid span{font-size:13px;color:#6b6b6b}.lockid b{font-size:26px;letter-spacing:.02em;user-select:all}.lockid small{color:#6b6b6b}
+.btnl{display:block;text-align:center;text-decoration:none;padding:13px 16px;border-radius:14px;font-weight:800;font-size:16px;border:1.5px solid var(--line,#ddd);background:#fff;color:inherit;cursor:pointer}.btnl.pri{background:#111;color:#fff;border-color:#111}
 .imgov{position:fixed;inset:0;z-index:99;background:rgba(10,20,25,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;color:#fff;text-align:center}
 .imgov img{max-width:100%;max-height:70vh;border-radius:12px}
 body{padding-bottom:env(safe-area-inset-bottom)}
@@ -1150,9 +1155,32 @@ $('#sp-idx').onchange=()=>{const v=parseFloat(String($('#sp-idx').value).replace
 $('#sp-date').onchange=()=>sprView();
 route();
 $('#day').innerHTML='<h2>Загружаю данные…</h2>';
+/* ---------- доступ: на сайте журнал открывается только в Telegram и только у людей из access.json ---------- */
+const LOCK_ON=/\.github\.io$/i.test(location.hostname)||/[?&]lock=1/.test(location.search);
+function lockScreen(html){const d=document.createElement('div');d.className='lock';d.innerHTML=`<div class="lockb">${html}</div>`;document.body.appendChild(d);document.body.style.overflow='hidden';return d}
+async function accessOk(tg){
+  if(!LOCK_ON)return true;
+  let A=null;try{const r=await fetch('access.json?'+Date.now(),{cache:'no-store'});if(r.ok)A=await r.json()}catch(_){}
+  const admin=(A&&A.admin)||'teimur_tt',bot=(A&&A.bot)||'tradejurnalbot';
+  const u=tg&&tg.initData&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+  if(!u){lockScreen(`<h2>Журнал открывается в Telegram</h2><p>Откройте его через бота <b>@${esc(bot)}</b> — кнопка «Дневник» в чате с ботом.</p><a class="pri btnl" href="https://t.me/${esc(bot)}">Открыть бота</a>`);return false}
+  const KEY='tj-access-ok';
+  if(!A){let was=false;try{was=localStorage.getItem(KEY)===String(u.id)}catch(_){}if(was)return true;
+    lockScreen(`<h2>Нет связи</h2><p>Не получилось проверить доступ. Проверьте интернет и откройте журнал ещё раз.</p>`);return false}
+  const nick=String(u.username||'').toLowerCase(),ok=(A.ids||[]).map(Number).includes(Number(u.id))||(!!nick&&(A.users||[]).some(x=>String(x).replace(/^@/,'').toLowerCase()===nick));
+  if(ok){try{localStorage.setItem(KEY,String(u.id))}catch(_){}return true}
+  try{localStorage.removeItem(KEY)}catch(_){}
+  const msg=`Здравствуйте! Прошу доступ к журналу. Мой Telegram ID: ${u.id}${u.username?', ник @'+u.username:''}`;
+  const d=lockScreen(`<h2>Доступ закрыт</h2><p>Журнал доступен участникам группы. Чтобы получить доступ, напишите <b>@${esc(admin)}</b> и пришлите свой ID.</p>
+    <div class="lockid"><span>Ваш Telegram ID</span><b>${u.id}</b>${u.username?`<small>@${esc(u.username)}</small>`:''}</div>
+    <button class="pri btnl" id="lk-w">Написать @${esc(admin)}</button><button class="btnl" id="lk-c">Скопировать сообщение</button>`);
+  d.querySelector('#lk-w').onclick=()=>{const url='https://t.me/'+admin+'?text='+encodeURIComponent(msg);try{tg.openTelegramLink(url)}catch(_){location.href=url}};
+  d.querySelector('#lk-c').onclick=async()=>{try{await navigator.clipboard.writeText(msg);d.querySelector('#lk-c').textContent='Скопировано'}catch(_){d.querySelector('#lk-c').textContent=msg}};
+  return false}
 (async()=>{
   const tg=window.Telegram&&window.Telegram.WebApp;
   if(tg&&tg.initData){try{tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(_){}}
+  if(!(await accessOk(tg)))return;
   await Store.load();
   const db=Store.api;
   st.db=db;st.loaded=true;
