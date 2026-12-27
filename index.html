@@ -576,7 +576,7 @@ function ladder(R){
   for(const[id,v]of[['k-stake',c.stake],['k-coef',c.coef]]){const e=$('#'+id);if(document.activeElement!==e)e.value=v}
   $('#k-round').setAttribute('aria-pressed',c.roundUp?'true':'false');
   const cs=curSes(R),usedS=new Set(td?td.items.filter(o=>o.kind==='pnl').map(o=>o.ses||1):[]);
-  $('#ses').innerHTML=sesChips(cs,usedS,'sesn')+'<label class="upl hist">Загрузить историю<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-hist="day"></label>';
+  $('#ses').innerHTML=sesChips(sesPick('mj-ses-'+today()),usedS,'sesn')+'<label class="upl hist">Загрузить историю<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-hist="day"></label>';
   const all=['',...c.strats];
   $('#strats').innerHTML=all.map(s=>`<button class="chip${s===st.strat?' on':''}" data-s="${esc(s)}">${s?esc(s):'Без стратегии'}</button>`).join('');
 }
@@ -695,7 +695,8 @@ function curSes(R){
   const t=today(),d=R.days.find(x=>x.date===t),mx=d?Math.max(1,...d.items.filter(o=>o.kind==='pnl').map(o=>o.ses||1)):1;
   return sesPick('mj-ses-'+t)||Math.min(5,mx);
 }
-function sesChips(cur,used,attr){return`<div class="sesb"><span class="lb">Сессия</span>${[1,2,3,4,5].map(n=>`<button class="chip${n===cur?' on':''}" data-${attr}="${n}" aria-pressed="${n===cur}">${n}${used.has(n)?'<i class="dot" aria-label="есть сделки"></i>':''}</button>`).join('')}</div>`}
+// pick: 0 — «Авто» (сессию журнал ставит сам по времени), 1–5 — выбранная вручную
+function sesChips(pick,used,attr){return`<div class="sesb"><span class="lb">Сессия</span><button class="chip${!pick?' on':''}" data-${attr}="0" aria-pressed="${!pick}">Авто</button>${[1,2,3,4,5].map(n=>`<button class="chip${n===pick?' on':''}" data-${attr}="${n}" aria-pressed="${n===pick}">${n}${used.has(n)?'<i class="dot" aria-label="есть сделки"></i>':''}</button>`).join('')}</div>`}
 async function add(o){
   if(!st.db){toast('База недоступна');return}
   o.t=Date.now();if(!o.date)o.date=today();if(!o.ses)o.ses=o.date===today()?curSes(st.R):1;
@@ -707,7 +708,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.q){trade(+b.dataset.q);return}
   if(b.dataset.cm){st.cmode=b.dataset.cm;drawChart();return}
-  if(b.dataset.sesn){const n=+b.dataset.sesn;sesSet('mj-ses-'+today(),n);render();toast('Сессия '+n);return}
+  if(b.dataset.sesn!==undefined){const n=+b.dataset.sesn;sesSet('mj-ses-'+today(),n);render();toast(n?'Сессия '+n+' — всё новое пойдёт в неё':'Авто: сессии по времени');return}
   if(b.dataset.s!==undefined&&b.classList.contains('chip')){st.strat=b.dataset.s;try{localStorage.setItem('mj-strat',st.strat)}catch(_){}ladder(st.R);return}
   if(b.dataset.del){if(!st.db)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';b.title='Нажмите ещё раз, чтобы удалить';setTimeout(()=>{b.dataset.arm='';b.textContent='×'},2500);return}
     try{await st.db.doc('ops/'+b.dataset.del).delete();toast('Удалено')}catch(_){toast('Не удалось удалить')}return}
@@ -853,7 +854,7 @@ async function ocrWorker(onp){
   await OCR.w.setParameters({tessedit_pageseg_mode:'11'});
   return OCR.w}
 async function ocrPrep(file){
-  const bm=await createImageBitmap(file),k=Math.min(1.5,3600/bm.width),W=Math.round(bm.width*k),H=Math.round(bm.height*k);
+  const bm=await createImageBitmap(file),k=bm.width<1400?Math.min(3,2000/bm.width):Math.min(1.5,3600/bm.width),W=Math.round(bm.width*k),H=Math.round(bm.height*k);
   const src=document.createElement('canvas');src.width=W;src.height=H;const sx=src.getContext('2d',{willReadFrequently:true});sx.imageSmoothingQuality='high';sx.drawImage(bm,0,0,W,H);
   const orig=sx.getImageData(0,0,W,H),d=new Uint8ClampedArray(orig.data);let sum=0;
   for(let i=0;i<d.length;i+=16)sum+=d[i]+d[i+1]+d[i+2];
@@ -872,16 +873,23 @@ function ocrRows(data){
   for(const w of ws){const r=rows[rows.length-1];if(r&&Math.abs(w.yc-r.yc)<Math.max(10,r.h*.8)){r.w.push(w);r.yc=(r.yc*(r.w.length-1)+w.yc)/r.w.length;r.h=Math.max(r.h,w.h)}else rows.push({yc:w.yc,h:w.h,w:[w]})}
   rows.forEach(r=>r.w.sort((a,b)=>a.x-b.x));return rows}
 // сумма в $: на скрине всегда с центами, поэтому «$700» = 7.00, «$9700» = 97.00
-const ocrMoney=s=>{s=String(s).replace(/[^\d.,]/g,'');if(!s)return NaN;const m=s.match(/^(.*?)[.,](\d{2})$/);if(m)return parseFloat(m[1].replace(/[.,]/g,'')+'.'+m[2]);return s.length>=3?parseInt(s,10)/100:NaN};
+const ocrMoney=s=>{s=String(s).replace(/[^\d.,]/g,'').replace(/^[.,]+/,'');if(!s)return NaN;const m=s.match(/^(\d[\d.,]*?)[.,](\d{2})(?!\d)/);if(m)return parseFloat(m[1].replace(/[.,]/g,'')+'.'+m[2]);const d=s.replace(/\D/g,'');return d.length>=3?parseInt(d,10)/100:NaN};
+// буквы, которыми Tesseract иногда «читает» цифры во времени
+const ocrDig=t=>String(t).replace(/[OoQD]/g,'0').replace(/[IlLiJj|!]/g,'1').replace(/[zZ]/g,'2').replace(/[sS]/g,'5').replace(/B/g,'8').replace(/[gq]/g,'9').replace(/[;.,]/g,':');
 const CUR=['USD','EUR','JPY','GBP','CHF','CAD','AUD','NZD','CNH','SGD','HKD','NOK','SEK','TRY','ZAR','MXN','PLN','INR','RUB','UAH','AED','SAR','QAR','KES','NGN','THB','BHD','OMR','JOD','LBP','MAD','EGP','TND','BRL','ARS','CLP','COP','IDR','MYR','PHP','VND','KRW','TWD','HUF','CZK','DKK','ILS','KZT','AZN'];
-function ocrCur(s){s=s.toUpperCase().replace(/0/g,'O').replace(/[^A-Z]/g,'').slice(0,3);if(CUR.includes(s))return s;
+function ocrCur(s){s=s.toUpperCase().replace(/0/g,'O').replace(/[^A-Z]/g,'');if(s.length===4){for(let i=0;i<4;i++){const c=s.slice(0,i)+s.slice(i+1);if(CUR.includes(c))return c}}s=s.slice(0,3);if(CUR.includes(s))return s;
   let best=s,bd=9;for(const c of CUR){let d=0;for(let i=0;i<3;i++)if(c[i]!==s[i])d++;if(d<bd){bd=d;best=c}}return bd<=1?best:s}
-function ocrPair(s){s=s.toUpperCase().replace(/^1:/,'I:').replace(/^L:/,'I:');const m=s.match(/^([A-Z0-9]{3})\/([A-Z0-9]{3,4})/);return m?ocrCur(m[1])+'/'+ocrCur(m[2]):s.replace(/[^A-Z0-9:]/g,'')}
+function ocrPair(s){s=s.toUpperCase().replace(/^1:/,'I:').replace(/^L:/,'I:');const m=s.match(/^([A-Z0-9]{3,4})\/([A-Z0-9]{3,4})/);return m?ocrCur(m[1])+'/'+ocrCur(m[2]):s.replace(/[^A-Z0-9:]/g,'')}
 function ocrParse(row,P){
-  const words=row.w,L=words.map(w=>w.t).join(' ').replace(/[—–−]/g,'-');
-  const dt=L.match(/(\d{2})[.,:](\d{2})[.,:](\d{4})\D{0,3}?(\d{1,2})[:.;](\d{2})([:.;]|\s)(\d{2})/);if(!dt||+dt[4]>23||+dt[5]>59)return null;const tmBad=dt[6]===' '||+dt[7]>59;
-  // слова после даты/времени
-  let pos=0,iT=-1;for(let i=0;i<words.length;i++){pos+=words[i].t.length+1;if(pos>dt.index+dt[0].length){iT=i;break}}
+  const words=row.w.map(w=>Object.assign({},w,{t:w.t.replace(/[—–−]/g,'-')}));
+  const iD=words.findIndex(w=>/^\d{2}[.,:]?\d{2}[.,:]?2\d{3}[,.]?$/.test(w.t));if(iD<0)return null;
+  const dm=words[iD].t.match(/^(\d{2})[.,:]?(\d{2})[.,:]?(2\d{3})/),Y=new Date().getFullYear();let yy=+dm[3];if(Math.abs(yy-Y)>1)yy=Y;
+  if(+dm[2]<1||+dm[2]>12||+dm[1]<1||+dm[1]>31)return null;
+  const dt=[null,dm[1],dm[2],String(yy)];
+  let tm='',tmBad=false,iT=iD;
+  for(let k=1;k<=2&&!tm;k++){const raw=ocrDig(words.slice(iD+1,iD+1+k).map(w=>w.t).join(''));const m=raw.match(/^(\d{1,2}):?(\d{2}):?(\d{2})$/);
+    if(m&&+m[1]<24&&+m[2]<60){tm=`${m[1].padStart(2,'0')}:${m[2]}:${m[3]}`;tmBad=+m[3]>59||raw!==words.slice(iD+1,iD+1+k).map(w=>w.t).join('');iT=iD+k}}
+  if(!tm){iT=iD;const nx=words[iD+1];if(nx&&!/\$/.test(nx.t)&&/[\d:]/.test(nx.t))iT=iD+1}
   const after=words.slice(iT+1);if(after.length<3)return null;
   const iS=after.findIndex(w=>/\$|^\+?\d[\d.,]{2,}$/.test(w.t));if(iS<0)return null;
   let stake=ocrMoney(after[iS].t.replace(/^.*\$/,''));if(!(stake>0))return null;
@@ -889,13 +897,14 @@ function ocrParse(row,P){
   const pm=txt.match(/(\d{2,3})\s*%/);let pay=pm?+pm[1]:null;if(pay!==null&&(pay<50||pay>100))pay=null;
   const iP=rest.findIndex(w=>/%/.test(w.t)),pairW=rest.slice(iP+1).find(w=>/[A-Za-z]{2}/.test(w.t)&&!/^(otc|oTc|o1c|qtc|up|down)$/i.test(w.t)),pair=pairW?ocrPair(pairW.t):'';
   // «Результат» — последнее слово с цифрами в правой части
-  const right=rest.filter(w=>w.b.x0>P.W*.7),isM=w=>/\$/.test(w.t)||/\d[.,]\d{2}$/.test(w.t)||/^[+-]\$?\d{3,}/.test(w.t);
-  const resW=[...right].reverse().find(w=>/\$/.test(w.t)&&/\d/.test(w.t))||[...right].reverse().find(isM);
+  const right=rest.filter(w=>w.b.x0>P.W*.7);
+  const resW=[...right].reverse().find(w=>/\$/.test(w.t)&&/\d/.test(w.t))||[...right].reverse().find(w=>(w.t.match(/\d/g)||[]).length>=3);
   const col=resW?ocrColor(P,resW.b):'?',resV=resW?ocrMoney(resW.t.replace(/^.*?(?=\d)/,'')):NaN;
   let profit,check='',kind=col==='g'?'w':col==='r'?'l':col==='w'?'0':'?';
   if(kind==='?'){if(/^\+/.test(resW&&resW.t||''))kind='w';else if(/^-/.test(resW&&resW.t||''))kind='l';else if(resV===0)kind='0'}
-  const clean=t=>/^[+-]?\$\d[\d,]*\.\d{2}$/.test(t);let stk=stake;
-  if(kind==='w'&&pay&&resV>0&&Math.abs(resV-stk*(1+pay/100))>0.05){const g=resV/(1+pay/100);if(Math.abs(g-Math.round(g))<0.03){stk=Math.round(g);check='ставка прочиталась неточно — проверьте'}}
+  const clean=t=>/^[+-]?\$\d[\d,]*\.\d{2}$/.test(t.replace(/^[^$+-]+/,''));let stk=stake;
+  const stClean=clean(after[iS].t);
+  if(kind==='w'&&!stClean&&pay&&resV>0&&Math.abs(resV-stk*(1+pay/100))>0.05){const g=resV/(1+pay/100);if(Math.abs(g-Math.round(g))<0.03){stk=Math.round(g);check='ставка прочиталась неточно — проверьте'}}
   if(kind==='l'&&resV>0&&Math.abs(resV-stk)>0.01&&clean(resW.t)&&!clean(after[iS].t)){stk=resV;check='ставка прочиталась неточно — проверьте'}
   stake=stk;
   if(kind==='w'){if(pay)profit=Math.round(stake*pay)/100;else if(resV>stake){profit=Math.round((resV-stake)*100)/100;check='выплата не прочиталась'}else{profit=0;check='не прочитался плюс'}
@@ -903,15 +912,55 @@ function ocrParse(row,P){
   else if(kind==='l')profit=-stake;
   else if(kind==='0')profit=0;
   else{profit=0;check='не понял, плюс или минус'}
-  if(tmBad)check=check||'время прочиталось неточно — проверьте';
-  return{date:`${dt[3]}-${dt[2]}-${dt[1]}`,time:`${dt[4].padStart(2,'0')}:${dt[5]}:${dt[7]}`,pair,stake,profit,pay,check,kind}}
+  if(!tm)check='время не прочиталось — проверьте';else if(tmBad)check=check||'время прочиталось неточно — проверьте';
+  return{date:`${dt[3]}-${dt[2]}-${dt[1]}`,time:tm,pair,stake,profit,pay,check,kind}}
+
+// Вид «карточки» (История сделок в приложении BinoDex): пара · Сумма · Прибыль (уже чистая) · ±NN% · Открытие/Закрытие/Время сделки.
+// Даты в карточках нет — её ставят в окне проверки.
+function ocrCards(rows,P){
+  const tOf=w=>{if(/[$%]/.test(w.t)||w.b.x0>P.W*.75||!(/:/.test(w.t)||/^\d{1,2}[.;]\d{2}[.;]\d{2}$/.test(w.t)))return null;const t=ocrDig(w.t).replace(/[^\d:]/g,'');const m=t.match(/^(\d{1,2}):(\d{2})(?::(\d{1,2}))?$/);return m?{h:+m[1],m:+m[2],s:m[3]!==undefined&&m[3].length===2?+m[3]:null,x:w.b.x0/P.W}:null};
+  const out=[];let last=-1;
+  [...rows,{w:[],end:true}].forEach((r,ri)=>{
+    const ts=r.end?[]:r.w.map(tOf).filter(t=>t&&t.h<24&&t.m<60);if(!ts.length&&!r.end)return;
+    const block=rows.slice(last+1,ri);last=ri;
+    const ws=block.flatMap(x=>x.w),mon=ws.filter(w=>/\$\s*\d|^[+-]?\$?\d+[.,]\d{2}$/.test(w.t));if(mon.length<2)return;
+    const full=t=>t&&t.s!==null&&t.s<60,sec=t=>t.h*3600+t.m*60+t.s;
+    const dm=r.w.map(w=>w.t).join(' ').match(/(\d{1,3})\s*(?:c|с|ce|сe|cex|сек|sec)/i),dur=dm?+dm[1]:null;
+    // «Открытие» — левая часть карточки, «Закрытие» — середина
+    let op=ts.find(t=>t.x<.4),cl=ts.find(t=>t.x>=.4);
+    if(op&&!full(op)&&full(cl)&&dur!=null){const v=sec(cl)-dur;op={h:Math.floor(v/3600),m:Math.floor(v%3600/60),s:v%60}}
+    const time=full(op)?`${String(op.h).padStart(2,'0')}:${String(op.m).padStart(2,'0')}:${String(op.s).padStart(2,'0')}`:'';
+    const stake=ocrMoney(mon[0].t.replace(/^.*?\$/,''));if(!(stake>0))return;
+    const pw=mon[1],pv=ocrMoney(pw.t),col=ocrColor(P,pw.b);
+    const pc=ws.map(w=>w.t.match(/^([+-])?(\d{2,3})%$/)).find(Boolean),pct=pc?+pc[2]:null,pcs=pc?pc[1]:'';
+    let kind=pcs==='-'||pct===100&&pcs!=='+'?'l':/^-/.test(pw.t)?'l':/^\+/.test(pw.t)?'w':col==='g'?'w':col==='r'?'l':pv===0?'0':'?';
+    let profit,check='';
+    if(kind==='l')profit=-stake;
+    else if(kind==='w'){profit=Math.round(pv*100)/100;if(pct&&pct<100&&(isNaN(pv)||Math.abs(pv-stake*pct/100)>Math.max(0.05,stake*.01)))profit=Math.round(stake*pct)/100;else if(isNaN(pv)){profit=0;check='не прочиталась прибыль'}}
+    else if(kind==='0')profit=0;
+    else{profit=0;check='не понял, плюс или минус'}
+    let pairT='';const iS=ws.findIndex(w=>/^[A-Za-z]{3,4}\/[A-Za-z]{0,4}$/.test(w.t));
+    if(iS>=0){pairT=ws[iS].t;if(/\/$/.test(pairT)){const nx=ws.slice(iS+1).find(w=>/^[A-Za-z]{3}$/.test(w.t)&&!/^(OTC|otc|oTC)$/.test(w.t));if(nx)pairT+=nx.t}}
+    else{const c=ws.find(w=>/^(I:|1:)?[A-Z]{3,5}$/.test(w.t)&&!/^(OTC|BBEPX|BHU3)$/.test(w.t));if(c)pairT=c.t}
+    const pairW=pairT?{t:pairT}:null;
+    if(!time)check=r.end?'время обрезано на скрине — проверьте, что сделка не повторяется':'время не прочиталось — проверьте';
+    out.push({date:null,time,pair:pairW?ocrPair(pairW.t):'',stake,profit,pay:pct&&pct<100?pct:null,check,kind,cut:!time})});
+  return out}
 async function ocrTrades(files,onp){
   const w=await ocrWorker(m=>onp&&onp({stage:'load',m}));const out=[],raw=[];
   for(let i=0;i<files.length;i++){onp&&onp({stage:'read',i,n:files.length});
     const P=await ocrPrep(files[i]),{data}=await w.recognize(P.c,{},{blocks:true,text:false});
-    for(const r of ocrRows(data)){raw.push(r.w.map(w=>w.t).join(' '));const t=ocrParse(r,P);if(t)out.push(t)}}
-  const seen=new Set(),tr=out.filter(t=>{const k=t.date+' '+t.time;if(seen.has(k))return false;seen.add(k);return true})
-    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.time<b.time?-1:a.time>b.time?1:0);
+    const rows=ocrRows(data),pg=[];for(const r of rows){raw.push(r.w.map(w=>w.t).join(' '));const t=ocrParse(r,P);if(t)pg.push(t)}
+    if(!pg.length)pg.push(...ocrCards(rows,P));
+    pg.forEach((t,j)=>{if(t.time)return;const nw=pg.slice(0,j).reverse().find(x=>x.time),ol=pg.slice(j+1).find(x=>x.time);t.near=[ol&&ol.time,nw&&nw.time]});
+    pg.forEach(t=>t.pg=i);out.push(...pg)}
+  const S=x=>{const m=String(x||'').match(/(\d+):(\d+):(\d+)/);return m?+m[1]*3600+ +m[2]*60+ +m[3]:null};
+  out.forEach(t=>{t.sk=S(t.time);if(t.sk===null){const a=S(t.near&&t.near[0]),b=S(t.near&&t.near[1]);t.sk=a!==null&&b!==null?(a+b)/2:a!==null?a+1:b!==null?b-1:0}});
+  // сделка без времени, которая целиком есть на другом скрине (та же сумма и итог, время между соседями) — не дублируем
+  for(const t of out)if(!t.time){const lo=S(t.near&&t.near[0]),hi=S(t.near&&t.near[1]);
+    const twin=out.find(x=>x.pg!==t.pg&&x.time&&x.stake===t.stake&&x.profit===t.profit&&x.sk>=(lo!==null?lo:t.sk-600)&&x.sk<=(hi!==null?hi:t.sk+600));if(twin)t.drop=true}
+  const seen=new Set(),tr=out.filter(t=>!t.drop).filter(t=>{const k=t.date+' '+(t.time||'~'+t.sk+'|'+t.stake);if(seen.has(k))return false;seen.add(k);return true})
+    .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.sk-b.sk);
   return{tr,raw}}
 const secs=tm=>{const m=String(tm||'').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);return m?(+m[1])*3600+(+m[2])*60+(+(m[3]||0)):0};
 document.addEventListener('change',async e=>{
@@ -923,8 +972,8 @@ document.addEventListener('change',async e=>{
   try{const {tr:raw}=await ocrTrades(files,p=>{if(p.stage==='load'&&p.m&&p.m.status&&!/recogniz/.test(p.m.status)){msg('Загружаю распознавание… '+Math.round((p.m.progress||0)*100)+'%');bar(p.m.progress||0)}
         if(p.stage==='read'){msg(`Распознаю скрин ${p.i+1} из ${p.n}…`);bar(p.i/p.n)}});
     if(stop)return;
-    const tr=raw.map(x=>Object.assign(x,{sk:secs(x.time)}));
-    if(!tr.length){box.innerHTML='<h2>Сделок не нашёл</h2><p class="mut">Нужен скрин истории сделок BinoDex в виде таблицы (колонки «Дата», «Сумма», «Выплата», «Результат»).</p><div class="row"><button id="hp-x">Закрыть</button></div>';$('#hp-x').onclick=close;return}
+    const tr=raw.map(x=>Object.assign(x,{sk:x.sk!=null?x.sk:secs(x.time)}));
+    if(!tr.length){box.innerHTML='<h2>Сделок не нашёл</h2><p class="mut">Нужен скрин истории сделок BinoDex: таблица (колонки «Дата», «Сумма», «Выплата», «Результат») или карточки («Сумма», «Прибыль», «Открытие»).</p><div class="row"><button id="hp-x">Закрыть</button></div>';$('#hp-x').onclick=close;return}
     histPreview(tr,mode);
   }catch(err){if(stop)return;
     box.innerHTML=`<h2>Не получилось прочитать</h2><p class="mut">${err&&err.message==='lib'?'Не загрузилось распознавание — проверьте интернет и попробуйте ещё раз.':'Попробуйте ещё раз или другой скрин.'}</p><div class="row"><button id="hp-x">Закрыть</button></div>`;$('#hp-x').onclick=close}
@@ -934,7 +983,7 @@ function histPreview(tr,mode){
   const dates=[...new Set(tr.map(t=>t.date).filter(Boolean))].sort(),defDate=dates.length?dates[dates.length-1]:mode==='sprint'?($('#sp-date').value||today()):today();
   const pickKey=d=>mode==='day'?'mj-ses-'+d:spSesKey(sp,d);
   // уже записанное за этот день: время в секундах и сессия
-  const known=d=>mode==='day'?st.ops.filter(o=>o.date===d&&o.kind==='pnl'&&/\d:\d/.test(o.time||'')).map(o=>({s:secs(o.time),ses:o.ses||1,tm:o.time}))
+  const known=d=>mode==='day'?st.ops.filter(o=>o.date===d&&o.kind==='pnl'&&(o.n==null||+o.n===1)&&(/\d:\d/.test(o.time||'')||o.t<=86400)).map(o=>({s:o.time?secs(o.time):+o.t,ses:o.ses||1,tm:o.time||'',amt:+o.amount}))
     :st.sr.filter(r=>r.sid===sp.id&&r.date===d).flatMap(r=>(r.times||[]).map(tm=>({s:secs(tm),ses:r.ses||1,tm})));
   let force=null;
   const assign=(date,sel)=>{const ev=known(date).map(e=>({s:e.s,ses:e.ses}));let f=force===null?sesPick(pickKey(date)):force;
@@ -943,14 +992,15 @@ function histPreview(tr,mode){
       t._ses=!prev?1:t.sk-prev.s>=3600?Math.min(5,prev.ses+1):prev.ses;ev.push({s:t.sk,ses:t._ses})}
     return f};
   const draw=()=>{const date=$('#hp-date').value||defDate,kn=new Set(known(date).map(e=>e.tm));
-    tr.forEach(t=>{t._dup=kn.has(t.time);t._other=t.date&&t.date!==date});
+    const untm=known(date).filter(e=>!e.tm);
+    tr.forEach(t=>{t._dup=t.time?kn.has(t.time)||untm.some(e=>Math.abs(e.amt-t.profit)<.005&&e.s>=t.sk-1&&e.s-t.sk<600):!!(t.near&&t.near[0]&&t.near[1]&&kn.has(t.near[0])&&kn.has(t.near[1]));t._other=t.date&&t.date!==date});
     const prevOn=new Map([...document.querySelectorAll('#hp-rows input[data-hi]')].map(c=>[+c.dataset.hi,c.checked]));
     tr.forEach((t,i)=>{t._on=prevOn.has(i)&&!t._redraw?prevOn.get(i):!t._dup&&!t._other});
     const f=assign(date,tr.filter(t=>t._on));
     $('#hp-chips').innerHTML=`<span class="lb">Сессия</span><button class="chip${!f?' on':''}" data-hf="0">Авто</button>`+[1,2,3,4,5].map(n=>`<button class="chip${f===n?' on':''}" data-hf="${n}">${n}</button>`).join('');
     $('#hp-auto').textContent=f?`Все новые сделки пойдут в сессию ${f}.`:'Сессию журнал ставит сам: перерыв больше часа — новая сессия.';
     const oth=tr.filter(t=>t._other).length;$('#hp-oth').textContent=oth?`Ещё ${oth} сделок за другие даты скрыто — чтобы их записать, смените дату.`:'';
-    $('#hp-rows').innerHTML=tr.map((t,i)=>t._other?'':`<tr class="${t._on?'':'dup'}"><td><input type="checkbox" data-hi="${i}"${t._on?' checked':''} aria-label="Записать"></td><td class="hp-t"><b>${esc(t.time)}</b><div class="hp-n mut">${esc(t.pair)}</div>${t._dup?'<div class="hp-n mut">уже записана</div>':t.check?'<div class="hp-n dn">'+esc(t.check)+'</div>':''}</td><td>${fmt(t.stake)}</td><td class="${cls(t.profit)} nw">${t.profit===0?'возврат':sg(t.profit)}</td><td>${t._on?t._ses:''}</td></tr>`).join('');
+    $('#hp-rows').innerHTML=tr.map((t,i)=>t._other?'':`<tr class="${t._on?'':'dup'}"><td><input type="checkbox" data-hi="${i}"${t._on?' checked':''} aria-label="Записать"></td><td class="hp-t"><b>${t.time?esc(t.time):'—:—'}</b><div class="hp-n mut">${esc(t.pair)}</div>${t._dup?'<div class="hp-n mut">уже записана</div>':t.check?'<div class="hp-n dn">'+esc(t.check)+'</div>':''}</td><td>${fmt(t.stake)}</td><td class="${cls(t.profit)} nw">${t.profit===0?'возврат':sg(t.profit)}</td><td>${t._on?t._ses:''}</td></tr>`).join('');
     sum()};
   const sum=()=>{const sel=tr.filter(t=>t._on),by=new Map();sel.forEach(t=>by.set(t._ses,(by.get(t._ses)||0)+t.profit));
     const tot=sel.reduce((a,t)=>a+t.profit,0);
@@ -1032,7 +1082,7 @@ function sprView(){
   $('#sp-hint').textContent=st.spK==='L'?`Серия в минус: −${fmt(lossAll)} $ (весь баланс по лесенке).`:st.spK?`До этой сделки минусы: −${fmt(prior)} $. Итог круга = плюс по сделке ${st.spK} − ${fmt(prior)}.`:'Выберите, на какой сделке закрылся круг, и впишите итог круга.';
   const sd=$('#sp-date');if(st.spShown!==sp.id){st.spShown=sp.id;sd.value=done&&dDays.length?dDays[dDays.length-1]:today()}if(!sd.value)sd.value=today();
   const dd=C.days.find(d=>d.date===(sd.value||today()));
-  $('#sp-ses').innerHTML=sesChips(spSesCur(sp,sd.value||today()),new Set(dd?dd.rs.map(r=>r.ses||1):[]),'spsesn')+'<label class="upl hist">Загрузить историю<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-hist="sprint"></label>';
+  $('#sp-ses').innerHTML=sesChips(sesPick(spSesKey(sp,sd.value||today())),new Set(dd?dd.rs.map(r=>r.ses||1):[]),'spsesn')+'<label class="upl hist">Загрузить историю<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-hist="sprint"></label>';
   const rowH=r=>{const a=+r.res||0;return`<div class="sp-rc ${a>=0?'w':'l'}"><span class="n">#${r._n}</span><span class="s">${esc(r.strat||'Без стратегии')}${r.k===-1?' · не закрыт':''}</span>${spDots(r,sp)}<b class="${cls(a)}">${sg(a)}</b><button class="x" data-spdel="${esc(r.id)}" aria-label="Удалить">×</button></div>`};
   if(dd){const ks=[...new Set(dd.rs.map(r=>r.ses||1))].sort((a,b)=>b-a);
     $('#sp-rounds').innerHTML=`<div class="sp-dt"><span>${wd(dd.date)}, ${dl(dd.date)} · кругов ${dd.rs.length} · сессий ${ks.length}</span><b class="${cls(dd.res)} num">${sg(dd.res)} $</b></div>`+
@@ -1064,7 +1114,7 @@ document.addEventListener('click',async e=>{
   if(b.dataset.spsel){st.spId=b.dataset.spsel;try{localStorage.setItem('mj-sp',st.spId)}catch(_){}sprView();return}
   if(b.dataset.spdel){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';setTimeout(()=>{b.dataset.arm='';b.textContent='×'},2500);return}
     try{await st.db.doc('srounds/'+b.dataset.spdel).delete();toast('Круг удалён')}catch(_){toast('Не удалось удалить')}return}
-  if(b.dataset.spsesn){const sp=curSp();if(!sp)return;const n=+b.dataset.spsesn;sesSet(spSesKey(sp,$('#sp-date').value||today()),n);sprView();toast('Сессия '+n);return}
+  if(b.dataset.spsesn!==undefined){const sp=curSp();if(!sp)return;const n=+b.dataset.spsesn;sesSet(spSesKey(sp,$('#sp-date').value||today()),n);sprView();toast(n?'Сессия '+n+' — всё новое пойдёт в неё':'Авто: сессии по времени');return}
   if(b.id==='sp-add'){const sp=curSp();if(!sp||!st.db)return toast('Нет активного разгона');if(!st.spK)return toast('Выберите, на какой сделке закрылся круг');
     const v=parseFloat(String($('#sp-amt').value).replace(',','.'));if(!isFinite(v))return toast('Впишите итог круга');
     const dt=$('#sp-date').value||today();const o={sid:sp.id,n:Math.round(sp.steps||4),date:dt,t:Date.now(),k:st.spK==='L'?0:st.spK,res:r2(v),ses:spSesCur(sp,dt)};if(st.spStrat)o.strat=st.spStrat;
