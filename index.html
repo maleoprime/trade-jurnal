@@ -30,9 +30,7 @@ input{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-h
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sh .shot{margin-left:8px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:800 12px Manrope,sans-serif;color:var(--ink);cursor:pointer;flex:none}
 .srp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.srp-sp .rp-top{background:linear-gradient(135deg,#2b1055 0%,#5a189a 55%,#d6336c 100%);position:relative;overflow:hidden}
-.srp-sp .rp-top:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.4px);background-size:22px 22px}
-.srp-sp .rp-top>*{position:relative}
+.srp-sp .rp-top{background-color:#5a189a;background-image:linear-gradient(135deg,#2b1055 0%,#5a189a 55%,#d6336c 100%);background-size:auto}
 .srp-rk{width:92px;height:92px;flex:none;margin:-6px -6px -10px 0}
 .srp-prog{margin-top:10px}.srp-pl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#f3d9ff}.srp-pl b{color:#ffd84a;font-size:13px}
 .srp-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:4px}.srp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffd84a,#ff8c42)}
@@ -50,6 +48,7 @@ input{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-h
 .lockid{display:flex;flex-direction:column;gap:2px;background:#fff3d6;border-radius:14px;padding:12px 14px}.lockid span{font-size:13px;color:#6b6b6b}.lockid b{font-size:26px;letter-spacing:.02em;user-select:all}.lockid small{color:#6b6b6b}
 .btnl{display:block;text-align:center;text-decoration:none;padding:13px 16px;border-radius:14px;font-weight:800;font-size:16px;border:1.5px solid var(--line,#ddd);background:#fff;color:inherit;cursor:pointer}.btnl.pri{background:#111;color:#fff;border-color:#111}
 .imgov{position:fixed;inset:0;z-index:99;background:rgba(10,20,25,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;color:#fff;text-align:center}
+.reppg-in{max-width:700px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:12px;align-items:stretch}
 .imgov img{max-width:100%;max-height:70vh;border-radius:12px}
 body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
@@ -793,21 +792,30 @@ let h2c=null;
 function loadH2C(){if(h2c)return h2c;h2c=new Promise((ok,no)=>{if(window.html2canvas)return ok(window.html2canvas);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=()=>ok(window.html2canvas);sc.onerror=()=>{h2c=null;no(new Error('load'))};document.head.appendChild(sc)});return h2c}
 async function savePng(){
   const name=`Марафон ${st.rk==='day'?dl(today()):st.rk==='week'?'неделя '+dsh(today()):ml(today().slice(0,7))}.png`;
-  return savePngEl($('#rp'),name,$('#r-png'))}
-async function savePngEl(el,name,b){
+  return savePngEl($('#rp'),name,$('#r-png'),{t:'rep',kind:st.rk||'day',snap:repSnap(st.rk||'day'),name})}
+async function savePngEl(el,name,b,repData){
   if(!el)return;const lbl=b.textContent;
   b.disabled=true;b.textContent='Готовлю…';
   try{const H=await loadH2C();const cv=await H(el,{scale:2,backgroundColor:null,logging:false});
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
-    if(Store.inTg){const u=URL.createObjectURL(blob),w=document.createElement('div');w.className='imgov';
-      w.innerHTML=`<p>Нажмите и удерживайте картинку, чтобы сохранить или переслать</p><img alt="Отчёт" src="${u}"><button class="pri">Готово</button>`;
-      w.querySelector('button').onclick=()=>{w.remove();URL.revokeObjectURL(u)};document.body.appendChild(w)}
-    else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Картинка сохранена')}}
+    const file=new File([blob],name,{type:'image/png'});
+    if(Store.inTg&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==='AbortError')return}}
+    if(Store.inTg&&repData){const tg=window.Telegram.WebApp,url=location.origin+location.pathname+'#rep='+repEnc(repData);
+      try{tg.openLink(url)}catch(_){location.href=url}toast('Отчёт откроется в браузере — там его можно скачать');return}
+    if(Store.inTg){imgOverlay(blob);return}
+    {const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Картинка сохранена')}}
   catch(e){toast('Не получилось сохранить картинку')}
   finally{b.disabled=false;b.textContent=lbl}
 }
+function imgOverlay(blob){const u=URL.createObjectURL(blob),w=document.createElement('div');w.className='imgov';
+  w.innerHTML=`<p>На компьютере картинку можно перетащить в чат или на рабочий стол. На телефоне — сделайте скрин.</p><img alt="Отчёт" src="${u}"><button type="button" class="pri" data-imgok="1">Готово</button>`;
+  w.addEventListener('click',e=>{if(e.target.closest('[data-imgok]')||e.target===w){e.stopPropagation();w.remove();URL.revokeObjectURL(u)}},true);document.body.appendChild(w)}
+// данные отчёта сессии в ссылке: открываем в обычном браузере, где картинку можно скачать
+const repEnc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const repDec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 /* ---------- картинка одной сессии (для отчёта в группу) ---------- */
-function dotsHTML(list,N){let h='';for(let i=0;i<N;i++){const a=list[i];h+=`<i class="${a===undefined?'':a>0?'g':'r'}">${i+1}</i>`}return`<span class="dots">${h}</span>`}
+function dotsHTML(d){d=String(d||'').replace(/[^gr.]/g,'').slice(0,12);let h='';for(let i=0;i<d.length;i++)h+=`<i class="${d[i]==='g'?'g':d[i]==='r'?'r':''}">${i+1}</i>`;return`<span class="dots">${h}</span>`}
+const dotStr=(list,N)=>{let s='';for(let i=0;i<Math.max(N,list.length);i++){const a=list[i];s+=a===undefined?'.':a>0?'g':'r'}return s};
 // заголовок спринта всегда в одну строку: на узком экране уменьшаем шрифт, пока не влезет
 function fitSpTitle(){const h=document.querySelector('#sp-top h2');if(!h)return;h.style.fontSize='';let fs=parseFloat(getComputedStyle(h).fontSize)||28;
   const cs=getComputedStyle(h),av=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),rg=document.createRange();rg.selectNodeContents(h);
@@ -816,25 +824,26 @@ addEventListener('resize',()=>{clearTimeout(fitSpTitle.t);fitSpTitle.t=setTimeou
 const ROCKET='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDAgMTQwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjE0MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImZsIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmM2IwIi8+PHN0b3Agb2Zmc2V0PSIuNDUiIHN0b3AtY29sb3I9IiNmZmI3MDMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjVkM2EiIHN0b3Atb3BhY2l0eT0iMCIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGZlNmYwIi8+PC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGcgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjkiPjxjaXJjbGUgY3g9IjE4IiBjeT0iMjIiIHI9IjIiLz48Y2lyY2xlIGN4PSIxMTgiIGN5PSIxNiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iMTI4IiBjeT0iNjIiIHI9IjIuMiIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iNzAiIHI9IjEuNCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iMTEyIiByPSIxLjYiLz48L2c+CiAgPGcgc3Ryb2tlPSIjZmZkODRhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjc1Ij48bGluZSB4MT0iMjAiIHkxPSIxMTgiIHgyPSI0MCIgeTI9Ijk4Ii8+PGxpbmUgeDE9IjEwIiB5MT0iMTAwIiB4Mj0iMjQiIHkyPSI4NiIvPjxsaW5lIHgxPSI0MCIgeTE9IjEzMiIgeDI9IjU0IiB5Mj0iMTE4Ii8+PC9nPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKDQ1IDcwIDcwKSI+CiAgICA8cGF0aCBkPSJNNjIgOTggUTcwIDE0MCA3OCA5OCBaIiBmaWxsPSJ1cmwoI2ZsKSIvPgogICAgPHBhdGggZD0iTTY1IDk4IFE3MCAxMjIgNzUgOTggWiIgZmlsbD0iI2ZmZjhkNiIvPgogICAgPHBhdGggZD0iTTcwIDE0IEM4NiAzMCA5MCA1MiA4OCA5NiBMNTIgOTYgQzUwIDUyIDU0IDMwIDcwIDE0IFoiIGZpbGw9InVybCgjYmQpIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPHBhdGggZD0iTTcwIDE0IEM3OCAyMiA4MyAzMiA4NSA0MiBMNTUgNDIgQzU3IDMyIDYyIDIyIDcwIDE0IFoiIGZpbGw9IiNmZjVkNzMiIHN0cm9rZT0iIzEyM2E0MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8Y2lyY2xlIGN4PSI3MCIgY3k9IjYwIiByPSI5IiBmaWxsPSIjN2FkN2YwIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPHBhdGggZD0iTTUyIDc0IEwzOCA5NCBMNTIgOTQgWiIgZmlsbD0iI2ZmNWQ3MyIgc3Ryb2tlPSIjMTIzYTQwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgIDxwYXRoIGQ9Ik04OCA3NCBMMTAyIDk0IEw4OCA5NCBaIiBmaWxsPSIjZmY1ZDczIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPHJlY3QgeD0iNjAiIHk9Ijk0IiB3aWR0aD0iMjAiIGhlaWdodD0iNyIgcng9IjIiIGZpbGw9IiM1YjZiN2EiIHN0cm9rZT0iIzEyM2E0MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPC9nPgo8L3N2Zz4=';
 function sesCard(o){const sp=o.kind==='sprint',pr=sp?Math.max(0,Math.min(100,(o.bal-o.start)/Math.max(o.goal-o.start,1)*100)):0;
   return`<div class="rp srp${sp?' srp-sp':''}" id="srp">
-  <div class="rp-top"><div class="srp-h"><div><div class="rp-t">Сессия ${o.k} · ${esc(o.date)}</div><div class="rp-d">${o.sub}</div></div>${sp?`<img class="srp-rk" alt="" src="${ROCKET}">`:''}</div>
-  ${sp?`<div class="srp-prog"><div class="srp-pl"><span>${fmt(o.start,0)} $</span><b>${fmt(pr,0)}% пути</b><span>${fmt(o.goal,0)} $</span></div><div class="srp-bar"><i style="width:${pr}%"></i></div></div>`:''}</div>
+  <div class="rp-top"><div class="srp-h"><div><div class="rp-t">Сессия ${+o.k} · ${esc(o.date)}</div><div class="rp-d">${esc(o.sub)}</div></div>${sp?`<img class="srp-rk" alt="" src="${ROCKET}">`:''}</div>
+  ${sp?`<div class="srp-prog"><div class="srp-pl"><span>${fmt(o.start,0)} $</span><b>${fmt(pr,0)}% пути</b><span>${fmt(o.goal,0)} $</span></div><div class="srp-bar">${pr>0?`<i style="width:${Math.max(pr,3)}%"></i>`:''}</div></div>`:''}</div>
   <div class="rp-day"><span>Результат сессии</span><b class="${cls(o.res)}">${sg(o.res)} $</b>
     <div class="rp-r">Кругов <b>${o.rounds.length}</b> · в плюс <b class="up">${o.w}</b> · в минус <b class="dn">${o.rounds.length-o.w}</b></div></div>
-  <div class="srp-list">${o.rounds.map((r,i)=>`<div class="srp-r ${r.sum>=0?'w':'l'}"><span class="n">#${i+1}</span>${r.dots}<b class="${cls(r.sum)}">${sg(r.sum)}</b></div>`).join('')||'<p class="note">Кругов нет</p>'}</div>
-  <div class="srp-foot">${o.many?`<div><span>Итог дня (${o.nSes} сес.)</span><b class="${cls(o.day)}">${sg(o.day)} $</b></div>`:''}<div><span>${o.balLbl}</span><b>${money(o.bal)}</b></div></div>
+  <div class="srp-list">${o.rounds.map((r,i)=>`<div class="srp-r ${+r.sum>=0?'w':'l'}"><span class="n">#${i+1}</span>${dotsHTML(r.d)}<b class="${cls(+r.sum)}">${sg(+r.sum)}</b></div>`).join('')||'<p class="note">Кругов нет</p>'}</div>
+  <div class="srp-foot">${o.many?`<div><span>Итог дня (${o.nSes} сес.)</span><b class="${cls(o.day)}">${sg(o.day)} $</b></div>`:''}<div><span>${esc(o.balLbl)}</span><b>${money(+o.bal||0)}</b></div></div>
 </div>`}
-function openSesCard(html,name){
+function openSesCard(o,name){const html=sesCard(o);
   box.innerHTML=`<div class="rp-bar"><b>Отчёт сессии</b><div class="row" style="margin:0"><button class="pri" id="sr-png">Скачать изображение</button><button id="sr-x">Закрыть</button></div></div><div id="sr-card">${html}</div>`;
   box.classList.add('rpbox');ov.hidden=false;loadH2C();
-  $('#sr-x').onclick=close;$('#sr-png').onclick=e=>savePngEl($('#srp'),name,e.currentTarget)}
+  $('#sr-x').onclick=close;$('#sr-png').onclick=e=>savePngEl($('#srp'),name,e.currentTarget,{o,name})}
 function sesRepMain(k){const R=st.dpR;if(!R)return;const t=today(),d=R.days.find(x=>x.date===t);if(!d)return;const c=R.c,N=Math.max(1,Math.min(8,Math.round(c.steps)));
   const its=d.items.filter(o=>(o.kind==='pnl'||o.kind==='fix')&&(o.ses||1)===k),res=its.reduce((a,o)=>a+(+o.amount||0),0);
-  const rs=d.rounds.filter(r=>r.ses===k).map(r=>({sum:r.sum,dots:dotsHTML(r.tr.map(x=>+x.amount||0),Math.max(N,r.tr.length))}));
+  const rs=d.rounds.filter(r=>r.ses===k).map(r=>({sum:r2(r.sum),d:dotStr(r.tr.map(x=>+x.amount||0),N)}));
   const nSes=new Set(d.items.filter(o=>o.kind==='pnl').map(o=>o.ses||1)).size;
-  openSesCard(sesCard({k,date:`${wd(t)}, ${dl(t)}`,sub:`Марафон ${fmt(c.start,0)} $ → ${fmt(c.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:d.pnl,balLbl:'Баланс на счёте',bal:R.real}),`Сессия ${k} ${dl(t)}.png`)}
+  openSesCard(({k,date:`${wd(t)}, ${dl(t)}`,sub:`Марафон ${fmt(c.start,0)} $ → ${fmt(c.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:d.pnl,balLbl:'Баланс на счёте',bal:R.real}),`Сессия ${k} ${dl(t)}.png`)}
 function sesRepSprint(k){const sp=curSp(),dd=st.spDD;if(!sp||!dd)return;const C=spCalc(sp);
-  const rs=dd.rs.filter(r=>(r.ses||1)===k).map(r=>({sum:+r.res||0,dots:spDots(r,sp)})),res=rs.reduce((a,r)=>a+r.sum,0),nSes=new Set(dd.rs.map(r=>r.ses||1)).size;
-  openSesCard(sesCard({k,date:`${wd(dd.date)}, ${dl(dd.date)}`,kind:'sprint',start:+sp.start||0,goal:+sp.goal||0,sub:`Спринт ${fmt(sp.start,0)} $ → ${fmt(sp.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:dd.res,balLbl:'Баланс спринта',bal:C.bal}),`Спринт сессия ${k} ${dl(dd.date)}.png`)}
+  const spD=r=>{const N=Math.max(1,Math.min(8,r.n||sp.steps||4)),k=+r.k||0,lost=k>0?k-1:k===0?N:(r.times||[]).length;let s='';for(let i=1;i<=N;i++)s+=k>0&&i===k?'g':i<=lost?'r':'.';return s};
+  const rs=dd.rs.filter(r=>(r.ses||1)===k).map(r=>({sum:+r.res||0,d:spD(r)})),res=rs.reduce((a,r)=>a+r.sum,0),nSes=new Set(dd.rs.map(r=>r.ses||1)).size;
+  openSesCard(({k,date:`${wd(dd.date)}, ${dl(dd.date)}`,kind:'sprint',start:+sp.start||0,goal:+sp.goal||0,sub:`Спринт ${fmt(sp.start,0)} $ → ${fmt(sp.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:dd.res,balLbl:'Баланс спринта',bal:C.bal}),`Спринт сессия ${k} ${dl(dd.date)}.png`)}
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-sesrep],button[data-spsesrep]');if(!b)return;e.stopPropagation();
   if(b.dataset.sesrep)sesRepMain(+b.dataset.sesrep);else sesRepSprint(+b.dataset.spsesrep)},true);
 function repData(kind){
@@ -870,8 +879,9 @@ function report(kind){
   s+=`\nБаланс на счёте: ${money(R.real)}\nБаланс марафона: ${money(R.mar)} (x${fmt(R.mar/c.start)})\nВыведено всего: ${money(R.out)}`;
   return s;
 }
-function repCard(kind){
-  const D=repData(kind),R=D.R,c=D.c,L=lvlInfo(R);
+function repSnap(kind){const D=repData(kind),R=D.R,o=Object.assign({},D);delete o.R;o.c={start:R.c.start,goal:R.c.goal};o.Rs={mar:R.mar,real:R.real,out:R.out};return o}
+function repCard(kind,snap){
+  const D=snap?Object.assign({},snap,{R:Object.assign({},snap.Rs,{c:snap.c})}):repData(kind),R=D.R,c=D.c,L=lvlInfo(R);
   const ses=D.ses?`<div class="rp-ses">${D.ses.map(x=>`<div><span>Сессия ${x.k}</span><b class="${x.has?cls(x.sum):'rp-no'}">${x.has?sg(x.sum)+' $':'—'}</b></div>`).join('')}</div>`
     :D.wdays?`<div class="rp-wk rp-wd" style="--n:7">${D.wdays.map(x=>`<div class="${x.future?'fut':''}${x.date===today()?' cur':''}"><span>${wd(x.date)}</span><small>${dsh(x.date)}</small><b class="${x.has?cls(x.pnl):''}">${x.has?sg(x.pnl):'—'}</b>${x.has?`<em class="${cls(x.pnl)}">${pc(x.pct)}</em>`:`<small>${x.future?'впереди':'выходной'}</small>`}</div>`).join('')}</div>`
     :D.weeks?`<div class="rp-wk" style="--n:${D.weeks.length}">${D.weeks.map(w=>`<div class="${w.future?'fut':''}${w.cur?' cur':''}"><span>Неделя ${w.n}</span><small>${dsh(w.a)} – ${dsh(w.b)}</small><b class="${w.future?'':cls(w.res)}">${w.future?'впереди':sg(w.res)+' $'}</b>${w.future?'':`<em class="${cls(w.res)}">${pc(w.pct)}</em><small>дней ${w.days}${w.rw+w.rl?` · круги ${w.rw}/${w.rl}`:''}</small>`}</div>`).join('')}</div>`
@@ -1252,7 +1262,28 @@ async function accessOk(tg){
   d.querySelector('#lk-w').onclick=()=>{const url='https://t.me/'+admin+'?text='+encodeURIComponent(msg);try{tg.openTelegramLink(url)}catch(_){location.href=url}};
   d.querySelector('#lk-c').onclick=async()=>{try{await navigator.clipboard.writeText(msg);d.querySelector('#lk-c').textContent='Скопировано'}catch(_){d.querySelector('#lk-c').textContent=msg}};
   return false}
+const repClean=v=>typeof v==='string'?v.replace(/[<>"'&`]/g,'').slice(0,120):typeof v==='number'?(isFinite(v)?v:0):typeof v==='boolean'||v===null?v:
+  Array.isArray(v)?v.slice(0,400).map(repClean):typeof v==='object'?Object.fromEntries(Object.entries(v).slice(0,60).map(([k,x])=>[String(k).replace(/\W/g,''),repClean(x)])):null;
+async function repPage(){let D;try{D=repDec(location.hash.slice(5))}catch(_){return false}
+  D=repClean(D)||{};
+  if(D.t==='rep'){const k=['day','week','month'].includes(D.kind)?D.kind:'day';return repShow(()=>repCard(k,D.snap||{}),'#rp',D.name)}
+  const N=x=>+x||0,S=x=>String(x==null?'':x).slice(0,80),o=D&&D.o||{};
+  D.o={kind:o.kind==='sprint'?'sprint':'day',k:N(o.k),date:S(o.date),sub:S(o.sub),res:N(o.res),w:N(o.w),many:!!o.many,nSes:N(o.nSes),day:N(o.day),balLbl:S(o.balLbl),bal:N(o.bal),start:N(o.start),goal:N(o.goal),
+    rounds:(Array.isArray(o.rounds)?o.rounds:[]).slice(0,200).map(r=>({sum:N(r&&r.sum),d:S(r&&r.d)}))};
+  return repShow(()=>sesCard(D.o),'#srp',D.name)}
+async function repShow(mk,sel,nm){
+  [...document.body.children].forEach(e=>{if(e.tagName!=='SCRIPT'&&e.tagName!=='STYLE')e.style.display='none'});const pgEl=document.createElement('div');pgEl.className='reppg';document.body.appendChild(pgEl);
+  let html='';try{html=mk()}catch(_){html='<p class="note">Не получилось показать отчёт.</p>'}
+  pgEl.innerHTML=`<div class="reppg-in"><div id="rp-wrap" style="max-width:${sel==='#rp'?'680px':'470px'}">${html}</div><p class="note" id="rp-hint">Готовлю картинку…</p><div class="row"><button class="pri" id="rp-dl">Скачать изображение</button></div></div>`;
+  const name=String(nm||'Отчёт.png').replace(/[^\w .а-яё-]/gi,'')||'Отчёт.png';
+  try{const H=await loadH2C();try{await document.fonts.ready}catch(_){}await new Promise(r=>setTimeout(r,400));const cv=await H($(sel),{scale:2,backgroundColor:null,logging:false}),u=cv.toDataURL('image/png');
+    $('#rp-wrap').innerHTML=`<img alt="Отчёт" src="${u}" style="width:100%;border-radius:16px">`;
+    $('#rp-hint').textContent='Нажмите «Скачать изображение» или удерживайте картинку, чтобы сохранить.';
+    $('#rp-dl').onclick=()=>{const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}}
+  catch(e){$('#rp-hint').textContent='Сделайте скрин этого отчёта.';$('#rp-dl').hidden=true}
+  return true}
 (async()=>{
+  if(/^#rep=/.test(location.hash)&&await repPage())return;
   const tg=window.Telegram&&window.Telegram.WebApp;
   if(tg&&tg.initData){try{tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes()}catch(_){}}
   if(!(await accessOk(tg)))return;
