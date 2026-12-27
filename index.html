@@ -28,6 +28,22 @@ button{cursor:pointer;border-radius:10px;border:1px solid var(--line);background
 button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 input{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:0 12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sh .shot{margin-left:8px;padding:4px 10px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:800 12px Manrope,sans-serif;color:var(--ink);cursor:pointer;flex:none}
+.srp-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.srp-sp .rp-top{background:linear-gradient(135deg,#2b1055 0%,#5a189a 55%,#d6336c 100%);position:relative;overflow:hidden}
+.srp-sp .rp-top:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.4px);background-size:22px 22px}
+.srp-sp .rp-top>*{position:relative}
+.srp-rk{width:92px;height:92px;flex:none;margin:-6px -6px -10px 0}
+.srp-prog{margin-top:10px}.srp-pl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#f3d9ff}.srp-pl b{color:#ffd84a;font-size:13px}
+.srp-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:4px}.srp-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ffd84a,#ff8c42)}
+.srp-sp .rp-day{background:#f6efff}.srp-sp .srp-foot{background:#fff0f5}
+.srp-list{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#fff}
+.srp-r{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:12px;border:1.5px solid #cfe9dc;background:#f3fbf7}.srp-r.l{border-color:#f5c9d1;background:#fdf3f5}
+.srp-r .n{font-weight:800;color:#6b7b80;min-width:2em}.srp-r b{margin-left:auto;font-weight:800;font-size:16px;white-space:nowrap}
+.srp-foot{display:flex;flex-direction:column;gap:6px;padding:12px 14px;background:#fff1dc}.srp-foot>div{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}.srp-foot b{font-size:18px;font-weight:800}
+.box button.dangerb{background:var(--dn);border-color:var(--dn);color:#fff}
+.danger{margin-top:18px;padding:14px;border:1.5px dashed #e7a3b0;border-radius:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.danger p{margin:0}
+.kbtn .mutb{background:#f1f3f4;color:#5b6468}.kbtn .mutb.on{background:#5b6468;color:#fff}
 .lock{position:fixed;inset:0;z-index:100;background:var(--map,#123c45);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .lockb{background:#fff;border-radius:22px;padding:24px 22px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .lockb h2{margin:0;font-size:24px}.lockb p{margin:0;line-height:1.45}
@@ -70,7 +86,7 @@ body{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 <header class="band top"><div class="wrap">
   <div class="trow">
-    <h1>Марафон <span class="nw">1 000 $</span> → <span class="nw">300 000 $</span></h1>
+    <h1 id="h-title">Марафон <span class="nw">1 000 $</span> → <span class="nw">300 000 $</span></h1>
     <div class="tools"><button id="b-rep">Отчёт для группы</button><button id="b-set" aria-label="Настройки">Настройки</button></div>
   </div>
   <div class="hero">
@@ -191,7 +207,7 @@ th:first-child,td:first-child{text-align:left}
 tr.off td{color:var(--mut);background:var(--soft)}
 </style>
 <nav class="tabs band"><div class="wrap">
-  <a href="#today" data-v="today">Сегодня</a><a href="#month" data-v="month">Месяц</a><a href="#marathon" data-v="marathon">Марафон</a><a href="#sprint" data-v="sprint">Разгон</a>
+  <a href="#today" data-v="today">Сегодня</a><a href="#month" data-v="month">Месяц</a><a href="#marathon" data-v="marathon">Марафон</a><a href="#sprint" data-v="sprint">Спринт</a>
 </div></nav>
 
 <main>
@@ -292,6 +308,21 @@ tr.sp-row{cursor:pointer}tr.sp-row:hover td{background:var(--soft)}tr.sp-row.sel
 .sp-form label{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
 .sp-form input{width:150px}
 @media(max-width:760px){.sp-top{grid-template-columns:1fr}}
+/* Спринт — своя «космическая» атмосфера, чтобы не путать с марафоном */
+.sp-top{background:linear-gradient(135deg,#2b1055 0%,#5a189a 55%,#d6336c 100%);position:relative;overflow:hidden}
+.sp-top:before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.4px);background-size:22px 22px;pointer-events:none}
+.sp-top>*{position:relative}
+.sp-trk .sp-rk{position:absolute;left:50%;top:-46px;width:74px;height:74px;transform:translateX(-50%) rotate(22deg);pointer-events:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+.sp-top>div:has(.sp-trk){padding-top:40px}
+.sp-top>.sp-rk{position:absolute;top:10px;right:12px;width:84px;height:84px;pointer-events:none}
+.sp-top{grid-template-columns:max-content minmax(0,1fr)}
+.sp-top h2{white-space:nowrap}
+@media(max-width:760px){.sp-top{grid-template-columns:1fr}.sp-top h2{font-size:clamp(20px,6.4vw,34px)}.sp-trk .sp-rk{width:60px;height:60px;top:-40px}}
+.sp-top .lb{color:#f3d9ff}.sp-stats{color:#f3d9ff;border-top-color:rgba(255,255,255,.22)}
+.sp-trk .ln{background:rgba(255,255,255,.22)}.sp-trk .fill{background:linear-gradient(90deg,#ffd84a,#ff8c42);box-shadow:0 0 14px rgba(255,140,66,.6)}
+#v-sprint .entry{background:#f6efff;border-color:#dcc8f5}
+#v-sprint .dayp{background:#fff0f6;border-color:#f3c6da}
+.tabs a[href="#sprint"].on,.tabs a[href="#sprint"][aria-current]{color:#7b2cbf;border-color:#7b2cbf}
 </style>
 
 <style>
@@ -322,7 +353,7 @@ tr.gone td{opacity:.55}
 .hp-opt input{width:120px}
 </style>
 <section class="view band" id="v-sprint" hidden><div class="wrap">
-  <div class="sp-top" id="sp-top"><div><h2>Разгон</h2><p class="lb">Загружаю…</p></div></div>
+  <div class="sp-top" id="sp-top"><div><h2>Спринт</h2><p class="lb">Загружаю…</p></div></div>
   <div class="g2" style="margin-top:20px">
     <div class="panel entry">
       <h2>Мани-менеджмент</h2>
@@ -333,7 +364,7 @@ tr.gone td{opacity:.55}
       </div>
       <div class="now" id="sp-now"></div>
       <div class="scroll wcard"><table class="lad"><thead><tr><th>Шаг</th><th>Ставка</th><th>% баланса</th><th>Серия</th></tr></thead><tbody id="sp-lad"></tbody></table></div>
-      <p class="note">Ставки считаются от текущего баланса разгона: все ступени вместе — это весь баланс. Индекс — во сколько раз каждая следующая ставка больше предыдущей.</p>
+      <p class="note">Ставки считаются от текущего баланса спринта: все ступени вместе — это весь баланс. Индекс — во сколько раз каждая следующая ставка больше предыдущей.</p>
     </div>
     <div class="panel dayp">
       <div class="ch"><h2>Внести круг</h2></div>
@@ -347,9 +378,9 @@ tr.gone td{opacity:.55}
       <div id="sp-rounds"></div>
     </div>
   </div>
-  <div class="panel entry" style="margin-top:20px"><h2>Дневник разгона</h2><div class="scroll wcard" id="sp-diary"></div></div>
-  <div class="panel dayp" style="margin-top:20px"><div class="ch"><h2>История разгонов</h2><button class="pri" data-spnew="1">Новый разгон</button></div><div class="scroll wcard" id="sp-all"></div>
-    <p class="note">Нажмите на строку, чтобы открыть разгон.</p></div>
+  <div class="panel entry" style="margin-top:20px"><h2>Дневник спринта</h2><div class="scroll wcard" id="sp-diary"></div></div>
+  <div class="panel dayp" style="margin-top:20px"><div class="ch"><h2>История спринтов</h2><button class="pri" data-spnew="1">Новый спринт</button></div><div class="scroll wcard" id="sp-all"></div>
+    <p class="note">Нажмите на строку, чтобы открыть спринт.</p></div>
 </div></section>
 </main>
 
@@ -548,6 +579,7 @@ function hero(R){
   const x=R.mar/c.start;
   $('#h-x').textContent='x'+fmt(x);
   $('#h-xr').textContent='из x'+fmt(c.goal/c.start,0);
+  $('#h-title').innerHTML=`Марафон <span class="nw">${fmt(c.start,0)} $</span> → <span class="nw">${fmt(c.goal,0)} $</span>`;document.title=`Марафон ${fmt(c.start,0)} → ${fmt(c.goal,0)} $`;
   const L=Math.log(c.goal/c.start),pos=v=>Math.max(0,Math.min(100,Math.log(Math.max(v,c.start)/c.start)/L*100));
   const sts=[c.start,c.start*3,c.start*10,c.start*30,c.start*100,c.goal].filter((v,i,a)=>v<=c.goal&&a.indexOf(v)===i);
   const short=v=>v>=1000?fmt(v/1000,0)+'k':fmt(v,0),shortMe=v=>v>=1000?fmt(v/1000,v<10000?1:0)+'k':fmt(v,0);
@@ -594,7 +626,7 @@ function itemRow(o){
   return `<li><span class="s">${esc(name)}${esc(extra)}</span>${val}<button class="x" data-del="${esc(o.id)}" aria-label="Удалить">×</button></li>`;
 }
 
-function dayPanel(R){
+function dayPanel(R){st.dpR=R;
   const t=today(),d=R.days.find(x=>x.date===t)||{start:R.real,base:R.real,pnl:0,n:0,rw:0,rl:0,rounds:[],items:[]};
   const p=d.pnl/Math.max(d.base,1)*100,c=R.c;
   let goal='';
@@ -619,7 +651,7 @@ function dayPanel(R){
   const sesN=[...new Set(pn.map(o=>o.ses||1))].sort((a,b)=>b-a);
   const blocks=sesN.map(k=>{const its=pn.filter(o=>(o.ses||1)===k),sum=its.reduce((a,o)=>a+(+o.amount||0),0),rc=d.rounds.filter(r=>r.ses===k);
     const rw=rc.filter(r=>r.res==='w').length;
-    return `<div class="sh"><span class="sn">Сессия ${k}</span>${rc.length?`<span class="sr">кругов ${rc.length} · <i class="up">+${rw}</i> / <i class="dn">−${rc.length-rw}</i></span>`:''}<b class="${cls(sum)} num">${sg(sum)} $</b></div>${units(its)}`}).join('')
+    return `<div class="sh"><span class="sn">Сессия ${k}</span>${rc.length?`<span class="sr">кругов ${rc.length} · <i class="up">+${rw}</i> / <i class="dn">−${rc.length-rw}</i></span>`:''}<b class="${cls(sum)} num">${sg(sum)} $</b><button class="shot" data-sesrep="${k}" aria-label="Отчёт сессии ${k}">Отчёт</button></div>${units(its)}`}).join('')
     +(other.length?`<div class="sh">Выводы и пополнения</div><ul class="list">${other.map(itemRow).join('')}</ul>`:'');
   const items=d.items;
   $('#day').innerHTML=`<div class="ch"><h2>Сегодня, ${dl(t)}</h2></div>
@@ -746,9 +778,12 @@ $('#b-set').onclick=()=>{const c=cfg();
   const f=[['start','Старт марафона, $',c.start],['goal','Цель, $',c.goal],['stake','Ставка, $',c.stake],['coef','Коэффициент перекрытия',c.coef],['steps','Сделок в круге (сделка + перекрытия)',c.steps],['dayGoal','Цель дня, % (0 = не показывать)',c.dayGoal]];
   box.innerHTML=`<h2>Настройки</h2>${f.map(([k,l,v])=>`<label>${l}<input id="s-${k}" type="number" step="any" inputmode="decimal" value="${esc(v)}"></label>`).join('')}
   <label class="wide">Стратегии через запятую<input id="s-strats" value="${esc(c.strats.join(', '))}"></label>
-  <div class="row"><button id="s-cancel">Отмена</button><button class="pri" id="s-save">Сохранить</button></div>`;
+  <div class="row"><button id="s-cancel">Отмена</button><button class="pri" id="s-save">Сохранить</button></div>
+  <div class="danger"><b>Начать марафон заново</b><p class="note">Удалит все сделки, выводы и пополнения марафона. Настройки и спринты останутся. Вернуть записи будет нельзя.</p><button class="dangerb" id="s-reset">Начать заново</button></div>`;
   ov.hidden=false;
   $('#s-cancel').onclick=close;
+  $('#s-reset').onclick=async e=>{const b=e.currentTarget;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Точно? Нажмите ещё раз';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Начать заново'}},4000);return}
+    b.disabled=true;try{for(const o of [...st.ops])await st.db.doc('ops/'+o.id).delete();close();toast('Марафон начат заново')}catch(_){toast('Не всё удалилось — попробуйте ещё раз')}};
   $('#s-save').onclick=async()=>{const n={};for(const[k]of f){const v=parseFloat(String($('#s-'+k).value).replace(',','.'));n[k]=isFinite(v)?v:DEF[k]}
     n.strats=$('#s-strats').value.split(',').map(s=>s.trim()).filter(Boolean).slice(0,12);
     if(!st.db)return toast('База недоступна');
@@ -757,18 +792,51 @@ $('#b-set').onclick=()=>{const c=cfg();
 let h2c=null;
 function loadH2C(){if(h2c)return h2c;h2c=new Promise((ok,no)=>{if(window.html2canvas)return ok(window.html2canvas);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=()=>ok(window.html2canvas);sc.onerror=()=>{h2c=null;no(new Error('load'))};document.head.appendChild(sc)});return h2c}
 async function savePng(){
-  const b=$('#r-png'),el=$('#rp');if(!el)return;
+  const name=`Марафон ${st.rk==='day'?dl(today()):st.rk==='week'?'неделя '+dsh(today()):ml(today().slice(0,7))}.png`;
+  return savePngEl($('#rp'),name,$('#r-png'))}
+async function savePngEl(el,name,b){
+  if(!el)return;const lbl=b.textContent;
   b.disabled=true;b.textContent='Готовлю…';
   try{const H=await loadH2C();const cv=await H(el,{scale:2,backgroundColor:null,logging:false});
     const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
-    const name=`Марафон ${st.rk==='day'?dl(today()):st.rk==='week'?'неделя '+dsh(today()):ml(today().slice(0,7))}.png`;
     if(Store.inTg){const u=URL.createObjectURL(blob),w=document.createElement('div');w.className='imgov';
       w.innerHTML=`<p>Нажмите и удерживайте картинку, чтобы сохранить или переслать</p><img alt="Отчёт" src="${u}"><button class="pri">Готово</button>`;
       w.querySelector('button').onclick=()=>{w.remove();URL.revokeObjectURL(u)};document.body.appendChild(w)}
     else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Картинка сохранена')}}
   catch(e){toast('Не получилось сохранить картинку')}
-  finally{b.disabled=false;b.textContent='Сохранить картинкой'}
+  finally{b.disabled=false;b.textContent=lbl}
 }
+/* ---------- картинка одной сессии (для отчёта в группу) ---------- */
+function dotsHTML(list,N){let h='';for(let i=0;i<N;i++){const a=list[i];h+=`<i class="${a===undefined?'':a>0?'g':'r'}">${i+1}</i>`}return`<span class="dots">${h}</span>`}
+// заголовок спринта всегда в одну строку: на узком экране уменьшаем шрифт, пока не влезет
+function fitSpTitle(){const h=document.querySelector('#sp-top h2');if(!h)return;h.style.fontSize='';let fs=parseFloat(getComputedStyle(h).fontSize)||28;
+  const cs=getComputedStyle(h),av=h.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),rg=document.createRange();rg.selectNodeContents(h);
+  while(rg.getBoundingClientRect().width>av+1&&fs>14){fs-=1;h.style.fontSize=fs+'px'}}
+addEventListener('resize',()=>{clearTimeout(fitSpTitle.t);fitSpTitle.t=setTimeout(fitSpTitle,120)});
+const ROCKET='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDAgMTQwIiB3aWR0aD0iMTQwIiBoZWlnaHQ9IjE0MCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImZsIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmM2IwIi8+PHN0b3Agb2Zmc2V0PSIuNDUiIHN0b3AtY29sb3I9IiNmZmI3MDMiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZjVkM2EiIHN0b3Atb3BhY2l0eT0iMCIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJkIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMCI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjZmZmZmZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZGZlNmYwIi8+PC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPGcgZmlsbD0iI2ZmZiIgb3BhY2l0eT0iLjkiPjxjaXJjbGUgY3g9IjE4IiBjeT0iMjIiIHI9IjIiLz48Y2lyY2xlIGN4PSIxMTgiIGN5PSIxNiIgcj0iMS42Ii8+PGNpcmNsZSBjeD0iMTI4IiBjeT0iNjIiIHI9IjIuMiIvPjxjaXJjbGUgY3g9IjMwIiBjeT0iNzAiIHI9IjEuNCIvPjxjaXJjbGUgY3g9Ijk2IiBjeT0iMTEyIiByPSIxLjYiLz48L2c+CiAgPGcgc3Ryb2tlPSIjZmZkODRhIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgb3BhY2l0eT0iLjc1Ij48bGluZSB4MT0iMjAiIHkxPSIxMTgiIHgyPSI0MCIgeTI9Ijk4Ii8+PGxpbmUgeDE9IjEwIiB5MT0iMTAwIiB4Mj0iMjQiIHkyPSI4NiIvPjxsaW5lIHgxPSI0MCIgeTE9IjEzMiIgeDI9IjU0IiB5Mj0iMTE4Ii8+PC9nPgogIDxnIHRyYW5zZm9ybT0icm90YXRlKDQ1IDcwIDcwKSI+CiAgICA8cGF0aCBkPSJNNjIgOTggUTcwIDE0MCA3OCA5OCBaIiBmaWxsPSJ1cmwoI2ZsKSIvPgogICAgPHBhdGggZD0iTTY1IDk4IFE3MCAxMjIgNzUgOTggWiIgZmlsbD0iI2ZmZjhkNiIvPgogICAgPHBhdGggZD0iTTcwIDE0IEM4NiAzMCA5MCA1MiA4OCA5NiBMNTIgOTYgQzUwIDUyIDU0IDMwIDcwIDE0IFoiIGZpbGw9InVybCgjYmQpIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPHBhdGggZD0iTTcwIDE0IEM3OCAyMiA4MyAzMiA4NSA0MiBMNTUgNDIgQzU3IDMyIDYyIDIyIDcwIDE0IFoiIGZpbGw9IiNmZjVkNzMiIHN0cm9rZT0iIzEyM2E0MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8Y2lyY2xlIGN4PSI3MCIgY3k9IjYwIiByPSI5IiBmaWxsPSIjN2FkN2YwIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIvPgogICAgPHBhdGggZD0iTTUyIDc0IEwzOCA5NCBMNTIgOTQgWiIgZmlsbD0iI2ZmNWQ3MyIgc3Ryb2tlPSIjMTIzYTQwIiBzdHJva2Utd2lkdGg9IjMiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KICAgIDxwYXRoIGQ9Ik04OCA3NCBMMTAyIDk0IEw4OCA5NCBaIiBmaWxsPSIjZmY1ZDczIiBzdHJva2U9IiMxMjNhNDAiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPHJlY3QgeD0iNjAiIHk9Ijk0IiB3aWR0aD0iMjAiIGhlaWdodD0iNyIgcng9IjIiIGZpbGw9IiM1YjZiN2EiIHN0cm9rZT0iIzEyM2E0MCIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgPC9nPgo8L3N2Zz4=';
+function sesCard(o){const sp=o.kind==='sprint',pr=sp?Math.max(0,Math.min(100,(o.bal-o.start)/Math.max(o.goal-o.start,1)*100)):0;
+  return`<div class="rp srp${sp?' srp-sp':''}" id="srp">
+  <div class="rp-top"><div class="srp-h"><div><div class="rp-t">Сессия ${o.k} · ${esc(o.date)}</div><div class="rp-d">${o.sub}</div></div>${sp?`<img class="srp-rk" alt="" src="${ROCKET}">`:''}</div>
+  ${sp?`<div class="srp-prog"><div class="srp-pl"><span>${fmt(o.start,0)} $</span><b>${fmt(pr,0)}% пути</b><span>${fmt(o.goal,0)} $</span></div><div class="srp-bar"><i style="width:${pr}%"></i></div></div>`:''}</div>
+  <div class="rp-day"><span>Результат сессии</span><b class="${cls(o.res)}">${sg(o.res)} $</b>
+    <div class="rp-r">Кругов <b>${o.rounds.length}</b> · в плюс <b class="up">${o.w}</b> · в минус <b class="dn">${o.rounds.length-o.w}</b></div></div>
+  <div class="srp-list">${o.rounds.map((r,i)=>`<div class="srp-r ${r.sum>=0?'w':'l'}"><span class="n">#${i+1}</span>${r.dots}<b class="${cls(r.sum)}">${sg(r.sum)}</b></div>`).join('')||'<p class="note">Кругов нет</p>'}</div>
+  <div class="srp-foot">${o.many?`<div><span>Итог дня (${o.nSes} сес.)</span><b class="${cls(o.day)}">${sg(o.day)} $</b></div>`:''}<div><span>${o.balLbl}</span><b>${money(o.bal)}</b></div></div>
+</div>`}
+function openSesCard(html,name){
+  box.innerHTML=`<div class="rp-bar"><b>Отчёт сессии</b><div class="row" style="margin:0"><button class="pri" id="sr-png">Скачать изображение</button><button id="sr-x">Закрыть</button></div></div><div id="sr-card">${html}</div>`;
+  box.classList.add('rpbox');ov.hidden=false;loadH2C();
+  $('#sr-x').onclick=close;$('#sr-png').onclick=e=>savePngEl($('#srp'),name,e.currentTarget)}
+function sesRepMain(k){const R=st.dpR;if(!R)return;const t=today(),d=R.days.find(x=>x.date===t);if(!d)return;const c=R.c,N=Math.max(1,Math.min(8,Math.round(c.steps)));
+  const its=d.items.filter(o=>(o.kind==='pnl'||o.kind==='fix')&&(o.ses||1)===k),res=its.reduce((a,o)=>a+(+o.amount||0),0);
+  const rs=d.rounds.filter(r=>r.ses===k).map(r=>({sum:r.sum,dots:dotsHTML(r.tr.map(x=>+x.amount||0),Math.max(N,r.tr.length))}));
+  const nSes=new Set(d.items.filter(o=>o.kind==='pnl').map(o=>o.ses||1)).size;
+  openSesCard(sesCard({k,date:`${wd(t)}, ${dl(t)}`,sub:`Марафон ${fmt(c.start,0)} $ → ${fmt(c.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:d.pnl,balLbl:'Баланс на счёте',bal:R.real}),`Сессия ${k} ${dl(t)}.png`)}
+function sesRepSprint(k){const sp=curSp(),dd=st.spDD;if(!sp||!dd)return;const C=spCalc(sp);
+  const rs=dd.rs.filter(r=>(r.ses||1)===k).map(r=>({sum:+r.res||0,dots:spDots(r,sp)})),res=rs.reduce((a,r)=>a+r.sum,0),nSes=new Set(dd.rs.map(r=>r.ses||1)).size;
+  openSesCard(sesCard({k,date:`${wd(dd.date)}, ${dl(dd.date)}`,kind:'sprint',start:+sp.start||0,goal:+sp.goal||0,sub:`Спринт ${fmt(sp.start,0)} $ → ${fmt(sp.goal,0)} $`,res,rounds:rs,w:rs.filter(r=>r.sum>=0).length,many:nSes>1,nSes,day:dd.res,balLbl:'Баланс спринта',bal:C.bal}),`Спринт сессия ${k} ${dl(dd.date)}.png`)}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-sesrep],button[data-spsesrep]');if(!b)return;e.stopPropagation();
+  if(b.dataset.sesrep)sesRepMain(+b.dataset.sesrep);else sesRepSprint(+b.dataset.spsesrep)},true);
 function repData(kind){
   const R=st.R,c=R.c,t=today();
   if(kind==='day'){const d=R.days.find(x=>x.date===t)||{pnl:0,base:R.real,rounds:[],rw:0,rl:0,items:[]};
@@ -820,7 +888,7 @@ function repCard(kind){
 </div>`;
 }
 $('#b-rep').onclick=()=>{
-  box.innerHTML=`<div class="rp-bar"><div class="chips"><button class="chip on" id="r-d">За день</button><button class="chip" id="r-w">За неделю</button><button class="chip" id="r-m">За месяц</button></div><div class="row" style="margin:0"><button class="pri" id="r-png">Сохранить картинкой</button><button id="r-close" aria-label="Закрыть">Закрыть</button></div></div><div id="r-card"></div><details class="rp-txt"><summary>Текстом</summary><textarea id="r-txt" aria-label="Текст отчёта"></textarea><div class="row"><button class="pri" id="r-copy">Скопировать текст</button></div></details>`;
+  box.innerHTML=`<div class="rp-bar"><div class="chips"><button class="chip on" id="r-d">За день</button><button class="chip" id="r-w">За неделю</button><button class="chip" id="r-m">За месяц</button></div><div class="row" style="margin:0"><button class="pri" id="r-png">Скачать изображение</button><button id="r-close" aria-label="Закрыть">Закрыть</button></div></div><div id="r-card"></div><details class="rp-txt"><summary>Текстом</summary><textarea id="r-txt" aria-label="Текст отчёта"></textarea><div class="row"><button class="pri" id="r-copy">Скопировать текст</button></div></details>`;
   box.classList.add('rpbox');
   const set=k=>{$('#r-card').innerHTML=repCard(k);$('#r-txt').value=report(k);$('#r-d').classList.toggle('on',k==='day');$('#r-w').classList.toggle('on',k==='week');$('#r-m').classList.toggle('on',k==='month');box.classList.toggle('wide',k!=='day');st.rk=k};
   set('day');ov.hidden=false;
@@ -984,7 +1052,7 @@ document.addEventListener('change',async e=>{
     box.innerHTML=`<h2>Не получилось прочитать</h2><p class="mut">${err&&err.message==='lib'?'Не загрузилось распознавание — проверьте интернет и попробуйте ещё раз.':'Попробуйте ещё раз или другой скрин.'}</p><div class="row"><button id="hp-x">Закрыть</button></div>`;$('#hp-x').onclick=close}
 });
 function histPreview(tr,mode){
-  const sp=mode==='sprint'?curSp():null;if(mode==='sprint'&&!sp){box.innerHTML='<h2>Нет активного разгона</h2><div class="row"><button id="hp-x">Закрыть</button></div>';$('#hp-x').onclick=close;return}
+  const sp=mode==='sprint'?curSp():null;if(mode==='sprint'&&!sp){box.innerHTML='<h2>Нет активного спринта</h2><div class="row"><button id="hp-x">Закрыть</button></div>';$('#hp-x').onclick=close;return}
   const dates=[...new Set(tr.map(t=>t.date).filter(Boolean))].sort(),defDate=dates.length?dates[dates.length-1]:mode==='sprint'?($('#sp-date').value||today()):today();
   const pickKey=d=>mode==='day'?'mj-ses-'+d:spSesKey(sp,d);
   // уже записанное за этот день: время в секундах и сессия
@@ -1010,7 +1078,7 @@ function histPreview(tr,mode){
   const sum=()=>{const sel=tr.filter(t=>t._on),by=new Map();sel.forEach(t=>by.set(t._ses,(by.get(t._ses)||0)+t.profit));
     const tot=sel.reduce((a,t)=>a+t.profit,0);
     $('#hp-sum').innerHTML=`<span>Отмечено сделок: ${sel.length}</span>${[...by].sort((a,b)=>a[0]-b[0]).map(([k,v])=>`<span>Сессия ${k}: <b class="${cls(v)}">${sg(v)} $</b></span>`).join('')}<span class="${cls(tot)}">Итог: ${sg(tot)} $</span>`;return sel};
-  box.innerHTML=`<h2>${mode==='day'?'Сделки из истории':'Круги разгона из истории'}</h2>
+  box.innerHTML=`<h2>${mode==='day'?'Сделки из истории':'Круги спринта из истории'}</h2>
   <div class="hp-opt"><label>Дата<input type="date" id="hp-date" value="${defDate}"></label><span class="mut" style="font-size:14px">Стратегия: <b>${esc((mode==='day'?st.strat:st.spStrat)||'без стратегии')}</b> (выбирается в разделе)</span></div>
   <div class="sesb" id="hp-chips"></div><p class="note" id="hp-auto" style="margin-top:4px"></p>
   <div class="hp scroll"><table><thead><tr><th></th><th style="text-align:left">Время · пара</th><th>Ставка</th><th>Итог</th><th>Сес.</th></tr></thead><tbody id="hp-rows"></tbody></table></div>
@@ -1036,7 +1104,7 @@ function histPreview(tr,mode){
         toast(`Записано кругов: ${rounds.length}`)}
       sesSet(pickKey(date),0);close();if(mode==='sprint'){$('#sp-date').value=date;sprView()}else render()}catch(_){b.disabled=false;b.textContent='Записать';toast('Не всё сохранилось — проверьте записи')}};
 }
-/* ---------- разгон ---------- */
+/* ---------- спринт ---------- */
 st.sp=[];st.sr=[];st.spK=null;try{st.spId='';st.spStrat=localStorage.getItem('mj-sp-strat')||''}catch(e){st.spStrat=''}
 const spSesKey=(sp,d)=>'mj-spses-'+sp.id+'-'+d;
 function spSesCur(sp,d){const sx=st.sr.filter(r=>r.sid===sp.id&&r.date===d).map(r=>r.ses||1);return sesPick(spSesKey(sp,d))||Math.min(5,sx.length?Math.max(...sx):1)}
@@ -1059,22 +1127,23 @@ function spLadder(B,sp){
 function sprView(){
   const sp=curSp(),top=$('#sp-top');
   $('#v-sprint').classList.toggle('nosp',!sp);
-  if(!sp){top.innerHTML=`<div><h2>Разгон</h2><p class="lb">Разгонов пока нет.</p><button class="btnl" data-spnew="1" style="margin-top:10px">Начать первый разгон</button></div>`;$('#sp-lad').innerHTML='';$('#sp-diary').innerHTML='';$('#sp-rounds').innerHTML='';$('#sp-all').innerHTML='';return}
+  if(!sp){top.innerHTML=`<img class="sp-rk" alt="" src="${ROCKET}"><div><h2>Спринт</h2><p class="lb">Спринтов пока нет.</p><button class="btnl" data-spnew="1" style="margin-top:10px">Начать первый спринт</button></div>`;$('#sp-lad').innerHTML='';$('#sp-diary').innerHTML='';$('#sp-rounds').innerHTML='';$('#sp-all').innerHTML='';return}
   const C=spCalc(sp),start=+sp.start||0,goal=+sp.goal||start*5,pr=C.bal-start,pos=v=>Math.max(0,Math.min(100,(v-start)/Math.max(goal-start,1)*100));
   const marks=[0,1,2,3,4].map(i=>start+(goal-start)*i/4);
   const done=sp.status==='done';const dDays=C.days.map(d=>d.date);
-  const badge=done?`<div class="sp-end ${sp.outcome==='win'?'win':'fail'}">Разгон завершён ${dl(sp.endDate||today())} · ${sp.outcome==='win'?'успешный':'неуспешный'}</div>`:'';
-  top.innerHTML=`<div>${badge}<h2>Разгон <span class="nw">${fmt(start,0)} $</span> → <span class="nw">${fmt(goal,0)} $</span></h2><div class="lb" style="margin-top:14px">Текущий баланс</div><div class="sp-bal num">${money(C.bal)}</div><div class="sp-pr ${cls(pr)}">${sg(pr)} $ · ${pc(pr/Math.max(start,1)*100)}</div></div>
-  <div><div class="sp-trk track"><div class="ln"></div><div class="fill" style="width:${pos(C.bal)}%"></div>${marks.map((v,i)=>`<div class="st${C.bal>=v?' on':''}" style="left:${pos(v)}%"><i>${i+1}</i>${fmt(v,0)}</div>`).join('')}<div class="me" style="left:${pos(C.bal)}%">x${fmt(C.bal/Math.max(start,1))}</div></div></div>
+  const badge=done?`<div class="sp-end ${sp.outcome==='win'?'win':'fail'}">Спринт завершён ${dl(sp.endDate||today())} · ${sp.outcome==='win'?'успешный':'неуспешный'}</div>`:'';
+  top.innerHTML=`<div>${badge}<h2>Спринт <span class="nw">${fmt(start,0)} $</span> → <span class="nw">${fmt(goal,0)} $</span></h2><div class="lb" style="margin-top:14px">Текущий баланс</div><div class="sp-bal num">${money(C.bal)}</div><div class="sp-pr ${cls(pr)}">${sg(pr)} $ · ${pc(pr/Math.max(start,1)*100)}</div></div>
+  <div><div class="sp-trk track"><img class="sp-rk" alt="" src="${ROCKET}"><div class="ln"></div><div class="fill" style="width:${pos(C.bal)}%"></div>${marks.map((v,i)=>`<div class="st${C.bal>=v?' on':''}" style="left:${pos(v)}%"><i>${i+1}</i>${fmt(v,0)}</div>`).join('')}<div class="me" style="left:${pos(C.bal)}%">x${fmt(C.bal/Math.max(start,1))}</div></div></div>
   <div class="sp-stats"><span>Кругов <b>${C.rs.length}</b> · в плюс <b>${C.w}</b> · в минус <b>${C.l}</b></span><span>Дней <b>${C.days.length}</b></span><span>${done?`Итог <b>${sg(pr)} $</b>`:C.bal>=goal?'<b>Цель достигнута!</b>':`До цели <b>${money(goal-C.bal)}</b>`}</span>
-  <span class="sp-btns">${done?`<button data-spreopen="1">Вернуть в работу</button>`:`<button data-spfin="1">Завершить разгон</button>`}<button class="gold" data-spnew="1">Новый разгон</button></span></div>`;
+  <span class="sp-btns">${done?`<button data-spreopen="1">Вернуть в работу</button>`:`<button data-spfin="1">Завершить спринт</button>`}<button class="gold" data-spnew="1">Новый спринт</button></span></div>`;
+  fitSpTitle();
   document.querySelectorAll('#sp-add,#sp-amt,#sp-k button').forEach(e=>e.disabled=done);
   // мани-менеджмент
   const L=spLadder(C.bal,sp);let cum=0;
   document.querySelectorAll('#sp-steps button').forEach(b=>b.classList.toggle('on',+b.dataset.sps===(sp.steps||5)));
   const ix=$('#sp-idx');if(document.activeElement!==ix)ix.value=sp.index||2.2;
   $('#sp-round').setAttribute('aria-pressed',sp.roundUp?'true':'false');
-  $('#sp-now').innerHTML=`Баланс разгона <b>${money(C.bal)}</b> · ${L.length} ступеней · индекс ${fmt(sp.index||2.2,1)}`;
+  $('#sp-now').innerHTML=`Баланс спринта <b>${money(C.bal)}</b> · ${L.length} ступеней · индекс ${fmt(sp.index||2.2,1)}`;
   $('#sp-lad').innerHTML=L.map((v,i)=>{cum+=v;return`<tr><td>${i?'Перекр. '+i:'Сделка'}</td><td class="nw">${fmt(v)}</td><td class="mut nw">${fmt(v/Math.max(C.bal,1)*100,1)}%</td><td class="dn nw">−${fmt(cum)}</td></tr>`}).join('');
   // внести круг
   const strats=['',...cfg().strats];
@@ -1089,16 +1158,17 @@ function sprView(){
   const dd=C.days.find(d=>d.date===(sd.value||today()));
   $('#sp-ses').innerHTML=sesChips(sesPick(spSesKey(sp,sd.value||today())),new Set(dd?dd.rs.map(r=>r.ses||1):[]),'spsesn')+'<label class="upl hist">Загрузить историю<input type="file" accept="image/png,image/jpeg,image/webp" multiple data-hist="sprint"></label>';
   const rowH=r=>{const a=+r.res||0;return`<div class="sp-rc ${a>=0?'w':'l'}"><span class="n">#${r._n}</span><span class="s">${esc(r.strat||'Без стратегии')}${r.k===-1?' · не закрыт':''}</span>${spDots(r,sp)}<b class="${cls(a)}">${sg(a)}</b><button class="x" data-spdel="${esc(r.id)}" aria-label="Удалить">×</button></div>`};
+  st.spDD=dd;
   if(dd){const ks=[...new Set(dd.rs.map(r=>r.ses||1))].sort((a,b)=>b-a);
     $('#sp-rounds').innerHTML=`<div class="sp-dt"><span>${wd(dd.date)}, ${dl(dd.date)} · кругов ${dd.rs.length} · сессий ${ks.length}</span><b class="${cls(dd.res)} num">${sg(dd.res)} $</b></div>`+
       ks.map(k=>{const rs=dd.rs.filter(r=>(r.ses||1)===k),sm=rs.reduce((a,r)=>a+(+r.res||0),0),w=rs.filter(r=>(+r.res||0)>=0).length;
-        return`<div class="sh"><span class="sn">Сессия ${k}</span><span class="sr">кругов ${rs.length} · <i class="up">+${w}</i> / <i class="dn">−${rs.length-w}</i></span><b class="${cls(sm)} num">${sg(sm)} $</b></div>`+[...rs].reverse().map(rowH).join('')}).join('')}
+        return`<div class="sh"><span class="sn">Сессия ${k}</span><span class="sr">кругов ${rs.length} · <i class="up">+${w}</i> / <i class="dn">−${rs.length-w}</i></span><b class="${cls(sm)} num">${sg(sm)} $</b><button class="shot" data-spsesrep="${k}" aria-label="Отчёт сессии ${k}">Отчёт</button></div>`+[...rs].reverse().map(rowH).join('')}).join('')}
   else $('#sp-rounds').innerHTML='<p class="empty">В этот день кругов нет.</p>';
   // дневник
   let acc=0;
   $('#sp-diary').innerHTML=C.days.length?`<table><thead><tr><th>День</th><th>Кругов</th><th>+ / −</th><th>Итог дня</th><th>Профит</th><th>%</th><th>Баланс</th></tr></thead><tbody>${C.days.map(d=>{acc+=d.res;return`<tr><td>${wd(d.date)}, ${dl(d.date)}</td><td>${d.rs.length}</td><td><span class="up">${d.w}</span> / <span class="dn">${d.l}</span></td><td class="${cls(d.res)}">${sg(d.res)}</td><td class="${cls(acc)}">${sg(acc)}</td><td class="${cls(acc)}">${pc(acc/Math.max(start,1)*100)}</td><td>${fmt(d.end)}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty" style="padding:10px">Пока пусто. Дни появятся здесь после первых кругов.</p>';
   const all=[...st.sp].sort((a,b)=>(b.created||0)-(a.created||0));
-  $('#sp-all').innerHTML=`<table><thead><tr><th>Разгон</th><th>Даты</th><th>Кругов</th><th>Итог</th><th style="text-align:left">Результат</th></tr></thead><tbody>${all.map(x=>{const c=spCalc(x),d=c.days.map(y=>y.date),r=c.bal-(+x.start||0),dn=x.status==='done';
+  $('#sp-all').innerHTML=`<table><thead><tr><th>Спринт</th><th>Даты</th><th>Кругов</th><th>Итог</th><th style="text-align:left">Результат</th></tr></thead><tbody>${all.map(x=>{const c=spCalc(x),d=c.days.map(y=>y.date),r=c.bal-(+x.start||0),dn=x.status==='done';
     const st_=dn?(x.outcome==='win'?['ok','успешный']:['bad','неуспешный']):['soon','идёт'];
     return`<tr class="sp-row${x.id===sp.id?' sel':''}" data-spsel="${esc(x.id)}"><td><b>${fmt(x.start,0)} → ${fmt(x.goal,0)} $</b></td><td>${!d.length&&x.endDate?'≈ '+dsh(x.endDate):d.length?dsh(d[0])+(d.length>1||dn&&x.endDate&&x.endDate!==d[0]?' – '+dsh(dn&&x.endDate?x.endDate:d[d.length-1]):''):'—'}</td><td>${c.rs.length||(dn?'—':0)}</td><td class="${cls(r)}">${sg(r)} $</td><td style="text-align:left"><span class="pill ${st_[0]}">${st_[1]}</span></td></tr>`}).join('')}</tbody></table>`;
 }
@@ -1120,36 +1190,41 @@ document.addEventListener('click',async e=>{
   if(b.dataset.spdel){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='?';setTimeout(()=>{b.dataset.arm='';b.textContent='×'},2500);return}
     try{await st.db.doc('srounds/'+b.dataset.spdel).delete();toast('Круг удалён')}catch(_){toast('Не удалось удалить')}return}
   if(b.dataset.spsesn!==undefined){const sp=curSp();if(!sp)return;const n=+b.dataset.spsesn;sesSet(spSesKey(sp,$('#sp-date').value||today()),n);sprView();toast(n?'Сессия '+n+' — всё новое пойдёт в неё':'Авто: сессии по времени');return}
-  if(b.id==='sp-add'){const sp=curSp();if(!sp||!st.db)return toast('Нет активного разгона');if(!st.spK)return toast('Выберите, на какой сделке закрылся круг');
+  if(b.id==='sp-add'){const sp=curSp();if(!sp||!st.db)return toast('Нет активного спринта');if(!st.spK)return toast('Выберите, на какой сделке закрылся круг');
     const v=parseFloat(String($('#sp-amt').value).replace(',','.'));if(!isFinite(v))return toast('Впишите итог круга');
     const dt=$('#sp-date').value||today();const o={sid:sp.id,n:Math.round(sp.steps||4),date:dt,t:Date.now(),k:st.spK==='L'?0:st.spK,res:r2(v),ses:spSesCur(sp,dt)};if(st.spStrat)o.strat=st.spStrat;
     try{await st.db.collection('srounds').add(o);st.spK=null;$('#sp-amt').value='';toast('Круг записан')}catch(_){toast('Не сохранилось')}return}
 });
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-spsel]');if(!tr)return;st.spId=tr.dataset.spsel;try{localStorage.setItem('mj-sp',st.spId)}catch(_){}sprView();$('#sp-top').scrollIntoView({behavior:'smooth',block:'start'})});
 function spNewForm(){const prev=curSp();
-  box.innerHTML=`<h2>Новый разгон</h2>
+  box.innerHTML=`<h2>Новый спринт</h2>
   <label>Стартовая сумма, $<input id="sn-start" type="number" inputmode="decimal" value="${prev?esc(prev.start):100}"></label>
   <label>Цель, $<input id="sn-goal" type="number" inputmode="decimal" value="${prev?esc(prev.goal):500}"></label>
   <label>Ступеней<input id="sn-steps" type="number" min="2" max="8" value="${prev?esc(prev.steps||4):4}"></label>
   <label>Индекс<input id="sn-idx" type="number" inputmode="decimal" step="0.1" value="${prev?esc(prev.index||2.2):2.2}"></label>
-  ${prev&&prev.status!=='done'?'<p class="note">Текущий разгон ещё не завершён — он останется в истории как «идёт». Его можно завершить отдельно.</p>':''}
-  <div class="row"><button id="sn-x">Отмена</button><button class="pri" id="sn-add">Начать разгон</button></div>`;
+  ${prev&&prev.status!=='done'?'<p class="note">Текущий спринт ещё не завершён — он останется в истории как «идёт». Его можно завершить отдельно.</p>':''}
+  <div class="row"><button id="sn-x">Отмена</button><button class="pri" id="sn-add">Начать спринт</button></div>`;
   ov.hidden=false;$('#sn-x').onclick=close;
   $('#sn-add').onclick=async()=>{const v=id=>parseFloat(String($(id).value).replace(',','.'));const s0=v('#sn-start'),g=v('#sn-goal'),n=Math.round(v('#sn-steps')),ix=v('#sn-idx');
     if(!(s0>0&&g>s0))return toast('Цель должна быть больше старта');
-    try{const ref=await st.db.collection('sprints').add({name:'Разгон',start:s0,goal:g,steps:n>=2&&n<=8?n:4,index:ix>1?ix:2.2,roundUp:prev?!!prev.roundUp:true,created:Date.now(),status:'active'});
-      st.spId=ref.id;try{localStorage.setItem('mj-sp',ref.id)}catch(_){}close();toast('Новый разгон начат')}catch(_){toast('Не сохранилось')}};
+    try{const ref=await st.db.collection('sprints').add({name:'Спринт',start:s0,goal:g,steps:n>=2&&n<=8?n:4,index:ix>1?ix:2.2,roundUp:prev?!!prev.roundUp:true,created:Date.now(),status:'active'});
+      st.spId=ref.id;try{localStorage.setItem('mj-sp',ref.id)}catch(_){}close();toast('Новый спринт начат')}catch(_){toast('Не сохранилось')}};
 }
 function spFinForm(){const sp=curSp();if(!sp)return;const C=spCalc(sp),ok=C.bal>=(+sp.goal||0),last=C.days.length?C.days[C.days.length-1].date:today();
-  box.innerHTML=`<h2>Завершить разгон</h2><p>Разгон ${fmt(sp.start,0)} → ${fmt(sp.goal,0)} $ · кругов ${C.rs.length} · итог <b class="${cls(C.bal-sp.start)}">${sg(C.bal-sp.start)} $</b></p>
-  <div class="kbtn" id="sf-out"><button data-o="win" class="${ok?'on':''}">Успешный</button><button data-o="fail" class="lose${ok?'':' on'}">Неуспешный</button></div>
-  <label style="margin-top:12px">Дата завершения<input id="sf-date" type="date" value="${last}"></label>
+  box.innerHTML=`<h2>Завершить спринт</h2><p>Спринт ${fmt(sp.start,0)} → ${fmt(sp.goal,0)} $ · кругов ${C.rs.length} · итог <b class="${cls(C.bal-sp.start)}">${sg(C.bal-sp.start)} $</b></p>
+  <div class="kbtn" id="sf-out"><button data-o="win" class="${ok?'on':''}">Успешный</button><button data-o="fail" class="lose${ok?'':' on'}">Неуспешный</button><button data-o="del" class="mutb">Закрыть</button></div>
+  <p class="note" id="sf-note" hidden>«Закрыть» — спринт и все его круги удалятся и не попадут в историю. Например, если сумму ввели по ошибке.</p>
+  <label style="margin-top:12px" id="sf-dl">Дата завершения<input id="sf-date" type="date" value="${last}"></label>
   <div class="row"><button id="sf-x">Отмена</button><button class="pri" id="sf-ok">Завершить</button></div>`;
   ov.hidden=false;let out=ok?'win':'fail';
-  $('#sf-out').onclick=e=>{const b=e.target.closest('button');if(!b)return;out=b.dataset.o;document.querySelectorAll('#sf-out button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#sf-out').onclick=e=>{const b=e.target.closest('button');if(!b)return;out=b.dataset.o;document.querySelectorAll('#sf-out button').forEach(x=>x.classList.toggle('on',x===b));
+    const del=out==='del';$('#sf-note').hidden=!del;$('#sf-dl').hidden=del;const k=$('#sf-ok');k.textContent=del?'Удалить спринт':'Завершить';k.classList.toggle('dangerb',del);k.dataset.arm=''};
   $('#sf-x').onclick=close;
-  $('#sf-ok').onclick=async()=>{await spSave({status:'done',outcome:out,endDate:$('#sf-date').value||today(),endBal:r2(C.bal)});close();
-    const nx=[...st.sp].sort((x,y)=>(y.created||0)-(x.created||0)).find(x=>x.id!==sp.id&&x.status!=='done');if(nx){st.spId=nx.id;sprView()}toast('Разгон завершён')};
+  $('#sf-ok').onclick=async()=>{
+    if(out==='del'){const k=$('#sf-ok');if(k.dataset.arm!=='1'){k.dataset.arm='1';k.textContent='Точно удалить? Нажмите ещё раз';return}
+      k.disabled=true;try{for(const r of st.sr.filter(r=>r.sid===sp.id))await st.db.doc('srounds/'+r.id).delete();await st.db.doc('sprints/'+sp.id).delete();close();st.spId=null;sprView();toast('Спринт удалён')}catch(_){k.disabled=false;toast('Не всё удалилось — попробуйте ещё раз')}return}
+    await spSave({status:'done',outcome:out,endDate:$('#sf-date').value||today(),endBal:r2(C.bal)});close();
+    const nx=[...st.sp].sort((x,y)=>(y.created||0)-(x.created||0)).find(x=>x.id!==sp.id&&x.status!=='done');if(nx){st.spId=nx.id;sprView()}toast('Спринт завершён')};
 }
 $('#sp-idx').onchange=()=>{const v=parseFloat(String($('#sp-idx').value).replace(',','.'));if(v>1)spSave({index:v})};
 $('#sp-date').onchange=()=>sprView();
